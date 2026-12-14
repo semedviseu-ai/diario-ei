@@ -1,6 +1,6 @@
 /* Service worker do Diário EI: guarda o app no aparelho para funcionar sem internet.
    Ao publicar uma versão nova, mude o número abaixo. */
-const VERSAO = 'diario-ei-v1.1.1';
+const VERSAO = 'diario-ei-v1.2.0';
 const ARQUIVOS = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', e => {
