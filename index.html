@@ -257,7 +257,7 @@ details.reg .r{font-size:13px;padding:6px 0;border-bottom:1px dashed var(--linha
    do Monitoramento quando há internet.
    ===================================================================== */
 const CONFIG = {
-  VERSAO: '1.2.0',
+  VERSAO: '1.2.1',
   // URL /exec da central (Apps Script). Vazio = central ainda não ligada (modo teste).
   URL_CENTRAL: 'https://script.google.com/macros/s/AKfycbwWKGQA3d97Cjx8nGysDag8VgatVOI5wv9RW7K3mxKoeiEboEWoJEZEMzocmrs3el6V/exec',
   GRUPOS: ['Berçário','Creche I (CBP I)','Creche II (CBP II)','Creche III (CBP III)','Pré I (CP IV)','Pré II (CP V)'],
@@ -524,8 +524,15 @@ const App = {
     window.addEventListener('offline', ()=>Sync.chip());
     window.addEventListener('hashchange', ()=>{ const r=location.hash.slice(1); if(r && r!==this.rota){ this.rota=r; this.render(); } });
     try{ navigator.storage?.persist?.(); }catch(e){}
+    const lk = location.hash.match(/^#entrar=([A-Za-z0-9-]+)/);
+    if(lk) history.replaceState(null,'',location.pathname+location.search+'#dia');
     const r = location.hash.slice(1); if(['dia','mes','rel','imp','turma'].includes(r)) this.rota=r;
     this.render();
+    if(lk){ // link enviado pela gestão (WhatsApp): entra na turma sem digitar
+      const c=this.normCodigo(lk[1]);
+      if(DB.estado.turmas[c]) this.trocar(c);
+      else { DB.estado.atual=null; this.render(); const i=$('#inCodigo'); if(i){ i.value=c; this.entrarCodigo(); } }
+    }
     setInterval(()=>{ if(document.visibilityState==='visible') Sync.enviar(); }, 3*60*1000);
     document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='visible') Sync.enviar(); });
     setTimeout(()=>Sync.enviar(), 1500);
@@ -557,8 +564,8 @@ const App = {
       <p>Educação Infantil · SEMED Viseu/PA</p>
       <div class="card" style="text-align:left">
         <h2>Entrar na minha turma</h2>
-        <p class="sub" style="margin-top:-4px">Digite o código da turma entregue pela gestão da escola.</p>
-        <input type="text" id="inCodigo" class="codigo" placeholder="EX.: EI-4821" autocomplete="off" autocapitalize="characters">
+        <p class="sub" style="margin-top:-4px">Digite o código da turma entregue pela gestão da escola (só as 6 letras e números) ou toque no link que a gestão enviou.</p>
+        <input type="text" id="inCodigo" class="codigo" placeholder="6 letras e números" maxlength="12" autocomplete="off" autocapitalize="characters">
         <div id="msgCodigo"></div>
         <button class="btn pri bloco" style="margin-top:10px" onclick="App.entrarCodigo()">Entrar</button>
       </div>
@@ -575,7 +582,7 @@ const App = {
     </div>`;
   },
   async entrarCodigo(campo='#inCodigo', caixa='#msgCodigo'){
-    const c = ($(campo).value||'').trim().toUpperCase(), msg=$(caixa);
+    const c = App.normCodigo($(campo).value), msg=$(caixa);
     if(!c){ msg.innerHTML='<div class="aviso erro" style="margin-top:8px">Digite o código.</div>'; return; }
     if(c==='DEMO'){ this.criarDemo(); return; }
     if(DB.estado.turmas[c]){ this.trocar(c); return; }
@@ -584,6 +591,12 @@ const App = {
     msg.innerHTML='<div class="aviso info" style="margin-top:8px">Buscando a turma…</div>';
     try{ const t = await Sync.baixarTurma(c); DB.estado.turmas[c]=t; DB.estado.atual=c; DB.salvar(); fecharModal(); this.mes=null; this.dia=hojeDS(); this.irPara('dia'); toast('Turma carregada.'); }
     catch(e){ msg.innerHTML=`<div class="aviso erro" style="margin-top:8px">${esc(e.message||'Código não encontrado.')}</div>`; }
+  },
+  normCodigo(v){ // aceita "ettanm", "EI ETTANM", "ei-ettanm"… e devolve "EI-ETTANM"
+    let c = String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+    if(c==='DEMO') return c;
+    if(c.length===8 && c.startsWith('EI')) c=c.slice(2);
+    return c.length===6 ? 'EI-'+c : c;
   },
   trocar(c){ DB.estado.atual=c; DB.salvar(); fecharModal(); this.mes=null; this.dia=hojeDS(); this.irPara('dia'); },
   modalTurmas(){
@@ -595,7 +608,7 @@ const App = {
           ${o.codigo===at?'':`<button class="btn peq pri" onclick="App.trocar('${esc(o.codigo)}')">Abrir</button>`}</li>`; }).join('')}</ul>
       <h3>Adicionar outra turma</h3>
       <p class="sub" style="margin-top:-4px">Por exemplo, a turma do contraturno. Digite o código entregue pela gestão.</p>
-      <input type="text" id="inCodigo2" class="codigo" placeholder="EI-XXXXXX" autocomplete="off" autocapitalize="characters">
+      <input type="text" id="inCodigo2" class="codigo" placeholder="6 letras e números" maxlength="12" autocomplete="off" autocapitalize="characters">
       <div id="msgCodigo2"></div>
       <div class="linha" style="margin-top:10px"><span class="esp"></span><button class="btn" onclick="fecharModal()">Fechar</button><button class="btn pri" onclick="App.entrarCodigo('#inCodigo2','#msgCodigo2')">Adicionar</button></div>`);
   },
