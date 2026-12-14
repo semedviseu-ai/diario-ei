@@ -1,0 +1,22 @@
+/* Service worker do Diário EI: guarda o app no aparelho para funcionar sem internet.
+   Ao publicar uma versão nova, mude o número abaixo. */
+const VERSAO = 'diario-ei-v1.1.1';
+const ARQUIVOS = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
+
+self.addEventListener('install', e => {
+  e.waitUntil(caches.open(VERSAO).then(c => c.addAll(ARQUIVOS)));
+});
+self.addEventListener('activate', e => {
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSAO).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+});
+self.addEventListener('message', e => { if (e.data === 'ativar') self.skipWaiting(); });
+self.addEventListener('fetch', e => {
+  const req = e.request;
+  if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return; // central (Apps Script) vai direto à rede
+  e.respondWith(
+    caches.match(req, { ignoreSearch: true }).then(r => r || fetch(req).then(resp => {
+      if (resp.ok) { const cp = resp.clone(); caches.open(VERSAO).then(c => c.put(req, cp)); }
+      return resp;
+    }).catch(() => caches.match('./index.html')))
+  );
+});

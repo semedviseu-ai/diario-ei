@@ -1,0 +1,927 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Diário de Classe – Educação Infantil</title>
+<meta name="theme-color" content="#0b5d2a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<style>
+:root{
+  --verde:#0b5d2a; --verde-esc:#003300; --verde-med:#1f7a3d; --verde-cl:#e2eed8; --verde-cl2:#c6e0b6; --verde-rel:#a7d08c;
+  --faixa-v:#00ae50; --faixa-a:#fcbc05;
+  --fundo:#f4f7f1; --card:#fff; --linha:#dfe6da; --texto:#1d2a1f; --suave:#5d6d60;
+  --pres:#1f8a46; --aus:#c62828; --aviso:#e08a00;
+  --raio:14px; --sombra:0 1px 2px rgba(0,40,10,.06),0 4px 14px rgba(0,40,10,.06);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",Ubuntu,sans-serif;background:var(--fundo);color:var(--texto);font-size:15px;line-height:1.4;-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.oculto{display:none!important}
+
+/* ===== topo ===== */
+.topo{position:sticky;top:0;z-index:20;background:var(--verde);color:#fff;padding:calc(env(safe-area-inset-top) + 8px) 14px 10px;display:flex;align-items:center;gap:10px;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+.topo::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:linear-gradient(90deg,var(--faixa-v) 0 2.5px,var(--faixa-a) 2.5px)}
+.topo img{width:34px;height:34px;border-radius:8px;background:#fff;padding:2px;object-fit:contain}
+.topo .tt{flex:1;min-width:0}
+.topo .tt b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.topo .tt small{display:block;opacity:.85;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip-sync{border:0;border-radius:999px;padding:6px 10px;font-size:12px;font-weight:600;background:rgba(255,255,255,.16);color:#fff;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.chip-sync i{width:8px;height:8px;border-radius:50%;background:#9be7b0;display:inline-block}
+.chip-sync.off i{background:#ffb4a9}
+.chip-sync.pend i{background:var(--faixa-a)}
+
+/* ===== layout ===== */
+main{max-width:980px;margin:0 auto;padding:14px 14px calc(90px + env(safe-area-inset-bottom))}
+.card{background:var(--card);border-radius:var(--raio);box-shadow:var(--sombra);padding:14px;margin-bottom:14px}
+.card h2{margin:0 0 10px;font-size:16px;color:var(--verde-esc);display:flex;align-items:center;gap:8px}
+.card h3{margin:14px 0 8px;font-size:14px;color:var(--verde-esc)}
+.sub{color:var(--suave);font-size:13px}
+.linha{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.esp{flex:1}
+label.campo{display:block;margin-bottom:10px}
+label.campo span{display:block;font-size:12px;font-weight:600;color:var(--suave);margin-bottom:4px;text-transform:uppercase;letter-spacing:.03em}
+input[type=text],input[type=date],input[type=number],input[type=url],select,textarea{width:100%;border:1.5px solid var(--linha);border-radius:10px;padding:10px 12px;background:#fff;outline:none;transition:border .15s}
+input:focus,select:focus,textarea:focus{border-color:var(--verde-med)}
+textarea{resize:vertical;min-height:120px;line-height:1.5}
+.grade2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+.grade4{display:grid;grid-template-columns:repeat(4,1fr);gap:0 12px}
+@media (max-width:600px){.grade2,.grade4{grid-template-columns:1fr 1fr}}
+.btn{border:0;border-radius:10px;padding:10px 14px;font-weight:600;background:var(--verde-cl);color:var(--verde-esc);display:inline-flex;align-items:center;gap:6px;justify-content:center}
+.btn.pri{background:var(--verde);color:#fff}
+.btn.peq{padding:6px 10px;font-size:13px}
+.btn.perigo{background:#fde8e6;color:#9b1c13}
+.btn.bloco{width:100%}
+.btn:disabled{opacity:.5}
+.aviso{border-radius:10px;padding:10px 12px;font-size:13px;background:#fff6e0;color:#6b4a00;border:1px solid #f3dd9c;margin-bottom:12px}
+.aviso.info{background:#eaf4ff;color:#163f6b;border-color:#c5dcf5}
+.aviso.ok{background:#e8f6ec;color:#14532d;border-color:#bfe3c9}
+.aviso.erro{background:#fde8e6;color:#7a1810;border-color:#f3c2bc}
+.tag{display:inline-block;border-radius:999px;padding:2px 8px;font-size:11px;font-weight:700;background:var(--verde-cl);color:var(--verde-esc)}
+.tag.red{background:#fde8e6;color:#9b1c13}.tag.ama{background:#fff1cc;color:#7a5600}.tag.cin{background:#eceeea;color:#555}
+
+/* ===== navegação inferior ===== */
+nav.abas{position:fixed;left:0;right:0;bottom:0;z-index:20;background:#fff;border-top:1px solid var(--linha);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom)}
+nav.abas .in{display:flex;max-width:640px;width:100%}
+nav.abas button{flex:1;border:0;background:none;padding:8px 2px 9px;font-size:11px;font-weight:600;color:var(--suave);display:flex;flex-direction:column;align-items:center;gap:3px}
+nav.abas button svg{width:23px;height:23px}
+nav.abas button.on{color:var(--verde)}
+nav.abas button.on svg{background:var(--verde-cl);border-radius:10px;padding:2px 10px;width:43px;box-sizing:content-box}
+
+/* ===== dia ===== */
+.navdia{display:flex;align-items:center;gap:8px}
+.navdia .seta{width:42px;height:42px;border-radius:12px;border:0;background:var(--verde-cl);color:var(--verde-esc);font-size:20px;font-weight:700}
+.navdia .data{flex:1;text-align:center;position:relative}
+.navdia .data b{display:block;font-size:17px;color:var(--verde-esc)}
+.navdia .data small{color:var(--suave)}
+.navdia .data input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
+.resumo-dia{display:flex;gap:8px;margin-top:10px}
+.resumo-dia div{flex:1;text-align:center;border-radius:10px;background:var(--fundo);padding:8px 4px}
+.resumo-dia b{display:block;font-size:20px}
+.resumo-dia small{font-size:11px;color:var(--suave);text-transform:uppercase;font-weight:600}
+.lista-cham{margin:0;padding:0;list-style:none}
+.lista-cham li{display:flex;align-items:center;gap:10px;padding:8px 2px;border-bottom:1px solid var(--linha)}
+.lista-cham li:last-child{border-bottom:0}
+.lista-cham .ord{width:26px;font-weight:700;color:var(--suave);font-size:13px;text-align:right}
+.lista-cham .nm{flex:1;min-width:0}
+.lista-cham .nm b{font-weight:600;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lista-cham .nm small{color:var(--suave);font-size:12px}
+.pa{display:flex;border-radius:12px;overflow:hidden;border:1.5px solid var(--linha)}
+.pa button{border:0;width:48px;height:40px;font-weight:800;font-size:16px;background:#fff;color:#9aa69c}
+.pa button+button{border-left:1.5px solid var(--linha)}
+.pa button.p.on{background:var(--pres);color:#fff}
+.pa button.a.on{background:var(--aus);color:#fff}
+.lista-cham li.inativo{opacity:.5}
+.cont{font-size:12px;color:var(--suave);text-align:right;margin-top:4px}
+.salvo{font-size:12px;color:var(--pres);font-weight:600}
+
+/* ===== mês ===== */
+.tab-wrap{overflow:auto;border:1px solid var(--linha);border-radius:10px;max-height:70vh}
+table.grade{border-collapse:separate;border-spacing:0;font-size:12px;min-width:100%}
+table.grade th,table.grade td{border-right:1px solid var(--linha);border-bottom:1px solid var(--linha);padding:0;text-align:center;height:30px;min-width:24px}
+table.grade thead th{position:sticky;top:0;background:var(--verde-cl);z-index:2;font-weight:700;color:var(--verde-esc)}
+table.grade .nome{position:sticky;left:0;background:#fff;z-index:1;text-align:left;padding:0 8px;min-width:150px;max-width:190px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+table.grade thead .nome{z-index:3;background:var(--verde-cl)}
+table.grade td.nl,table.grade th.nl{background:#eef0ec;color:#aab}
+table.grade td.P{color:var(--pres);font-weight:800}
+table.grade td.A{color:#fff;background:var(--aus);font-weight:800}
+table.grade td.tot{font-weight:700;min-width:34px;background:#fafbf9}
+table.grade td.baixo{color:var(--aus)}
+.legenda{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--suave);margin-top:8px}
+.legenda i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:4px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+@media (max-width:600px){.kpis{grid-template-columns:1fr 1fr}}
+.kpi{background:#fff;border-radius:12px;padding:10px 12px;box-shadow:var(--sombra)}
+.kpi small{display:block;font-size:11px;text-transform:uppercase;font-weight:700;color:var(--suave)}
+.kpi b{font-size:22px;color:var(--verde-esc)}
+.seg{display:flex;gap:6px;overflow:auto;padding-bottom:4px;margin-bottom:10px}
+.seg button{border:1.5px solid var(--linha);background:#fff;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600;white-space:nowrap;color:var(--suave)}
+.seg button.on{background:var(--verde);border-color:var(--verde);color:#fff}
+
+/* ===== listas gerais ===== */
+.itens{list-style:none;margin:0;padding:0}
+.itens li{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--linha)}
+.itens li:last-child{border-bottom:0}
+details.reg{border:1px solid var(--linha);border-radius:10px;padding:8px 12px;margin-bottom:10px;background:#fbfcfa}
+details.reg summary{cursor:pointer;font-weight:600;color:var(--verde-esc);font-size:14px}
+details.reg .r{font-size:13px;padding:6px 0;border-bottom:1px dashed var(--linha);white-space:pre-wrap}
+.check{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--linha)}
+.check input{width:20px;height:20px;accent-color:var(--verde)}
+.check .esp small{display:block;color:var(--suave);font-size:12px}
+.meses-ck{display:flex;flex-wrap:wrap;gap:6px;padding:8px 0 4px 30px}
+.meses-ck label{border:1.5px solid var(--linha);border-radius:8px;padding:4px 8px;font-size:12px;font-weight:600;display:flex;gap:5px;align-items:center;background:#fff}
+.meses-ck input{accent-color:var(--verde)}
+.contador-papel{display:flex;align-items:center;gap:14px;background:var(--verde-cl);border-radius:12px;padding:12px 14px;margin:12px 0}
+.contador-papel b{font-size:28px;color:var(--verde-esc)}
+
+/* ===== inicial ===== */
+.boasvindas{max-width:460px;margin:6vh auto 0;text-align:center}
+.boasvindas img{width:110px}
+.boasvindas h1{font-family:"Times New Roman",Tinos,"Liberation Serif",serif;color:var(--verde-esc);font-size:30px;margin:10px 0 2px}
+.boasvindas p{color:var(--suave);margin:0 0 20px}
+.codigo{font-size:22px!important;text-align:center;letter-spacing:.12em;text-transform:uppercase;font-weight:700}
+
+/* ===== modal / toast ===== */
+.fundo-modal{position:fixed;inset:0;background:rgba(10,30,15,.45);z-index:50;display:flex;align-items:flex-end;justify-content:center}
+@media (min-width:700px){.fundo-modal{align-items:center}}
+.modal{background:#fff;width:100%;max-width:520px;border-radius:18px 18px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));max-height:90vh;overflow:auto}
+@media (min-width:700px){.modal{border-radius:18px}}
+.modal h2{margin:0 0 12px;font-size:17px;color:var(--verde-esc)}
+.toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#1d2a1f;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;z-index:60;box-shadow:0 6px 20px rgba(0,0,0,.25);max-width:90vw}
+.faixa-atual{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 64px);z-index:30;background:var(--faixa-a);color:#3d2c00;border-radius:999px;padding:8px 14px;font-weight:700;font-size:13px;box-shadow:var(--sombra);display:flex;gap:10px;align-items:center}
+
+/* ===================== IMPRESSÃO ===================== */
+#impressao{display:none}
+.pg{width:210mm;height:297mm;position:relative;overflow:hidden;background:#fff;font-family:"Times New Roman",Times,Tinos,"Liberation Serif",serif;color:#000;page-break-after:always;break-after:page;padding:11mm 10mm 10mm 12mm}
+.pg *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.pg .vd{color:var(--verde-esc)}
+/* capa */
+.capa .faixa{position:absolute;top:0;bottom:0;width:2.3mm}
+.capa .f1{left:12.5mm;background:var(--faixa-v)}
+.capa .f2{left:16.8mm;background:var(--faixa-a)}
+.capa .marca{position:absolute;left:50%;top:104mm;transform:translateX(-50%);width:150mm;opacity:.22;filter:saturate(.75)}
+.capa .topo-capa{text-align:center;position:relative;margin-top:2mm}
+.capa .topo-capa img{width:31mm}
+.capa .topo-capa div{font-weight:bold;color:var(--verde-esc);font-size:15pt;line-height:1.18}
+.capa h1{position:relative;text-align:center;font-size:47pt;color:var(--verde-esc);margin:33mm 0 0;letter-spacing:.5px;line-height:1}
+.capa h2{position:relative;text-align:center;font-size:17.5pt;color:var(--verde-esc);margin:6mm 0 0}
+.capa .cx{position:relative;border:.3mm solid #555;margin:0 0 0 22mm;width:157mm;background:transparent}
+.capa .cx .rot{text-align:center;font-weight:bold;font-size:10pt;color:var(--verde-esc);padding:1.6mm 0;border-bottom:.2mm solid #888}
+.capa .cx .val{text-align:center;font-size:13pt;min-height:8mm;padding:1.5mm 3mm;font-weight:bold}
+.capa .cx.s .rot{border-bottom:0}
+.capa .cx.s .val{padding-top:0;min-height:5mm}
+.capa .quatro{position:relative;display:flex;justify-content:space-between;margin:17mm 0 0 22mm;width:157mm}
+.capa .quatro div{width:31mm;height:12mm;border:.3mm solid #666;text-align:center;font-weight:bold;font-size:9.5pt;color:var(--verde-esc);padding-top:.8mm}
+.capa .quatro div span{display:block;color:#000;font-size:11pt;margin-top:1mm}
+.capa .rodape{position:absolute;left:0;right:0;bottom:28mm;text-align:center;font-weight:bold;font-size:14pt;color:var(--verde-esc)}
+/* tabelas gerais */
+.pg table{border-collapse:collapse;width:100%}
+.pg td,.pg th{border:.2mm solid #7f8f7f;padding:0}
+.cab-etapa{background:var(--verde-cl2);border:.25mm solid #6f8f6f;padding:2.5mm 3mm 3mm;font-size:12pt;color:var(--verde-esc)}
+.cab-etapa .l1 b{text-decoration:underline}
+.cab-etapa .l2{margin-top:3mm;padding-left:7mm}
+.cab-etapa u{display:inline-block;min-width:32mm;text-decoration:none;border-bottom:.25mm solid #333;text-align:center;font-weight:bold;color:#000}
+.tl th{background:var(--verde-cl);color:var(--verde-esc);font-size:10.5pt;height:6mm}
+.tl td{font-size:11.5pt}
+.tl td.o{text-align:center;font-weight:bold;color:var(--verde-esc);font-size:12pt}
+.tl td.n{padding-left:2mm}
+.tl td.d{text-align:center}
+.obs-box{background:var(--verde-cl);border:.25mm solid #6f8f6f;padding:3mm 3mm 2mm;font-size:10.5pt;color:var(--verde-esc);font-weight:bold}
+.obs-box .ln{border-bottom:.25mm solid #333;min-height:6mm;font-weight:normal;color:#000;font-size:10.5pt;padding-top:1mm}
+.obs-box .ln:first-of-type{display:inline}
+/* frequência */
+.tf td,.tf th{font-size:8.6pt;text-align:center;color:var(--verde-esc)}
+.tf thead th{background:var(--verde-cl);font-weight:bold}
+.tf .tit{font-size:10.5pt;line-height:1.3}
+.tf .vert{writing-mode:vertical-rl;font-size:9.5pt;padding:1mm 0}
+.tf tbody td{height:6.15mm;color:#000;font-size:9pt;font-weight:bold}
+.tf tbody td.o{font-size:11.5pt;color:var(--verde-esc)}
+.tf td.nl{background:#d9dcd6}
+.tf td.A{color:#b00000}
+.tf .diag{position:relative;height:7mm;background:linear-gradient(to top right,transparent calc(50% - .15mm),#7f8f7f,transparent calc(50% + .15mm)) var(--verde-cl)}
+.tf .diag .a{position:absolute;right:.6mm;top:.2mm;font-size:7.5pt}
+.tf .diag .b{position:absolute;left:.6mm;bottom:.1mm;font-size:7.5pt}
+.box-data{background:var(--verde-cl);border:.25mm solid #6f8f6f;padding:3.5mm 3mm 3mm;font-size:11pt;color:var(--verde-esc);font-weight:bold;margin-top:4mm}
+.box-data u{display:inline-block;text-decoration:none;border-bottom:.25mm solid #333;min-width:28mm;text-align:center;color:#000}
+/* registros */
+.tr th{background:var(--verde-cl);color:var(--verde-esc);font-size:11pt;height:7mm}
+.tr td{height:6.75mm;font-size:11.2pt;line-height:6.3mm;white-space:nowrap;overflow:hidden}
+.tr td.d{width:9.5mm;text-align:center;font-weight:bold;color:var(--verde-esc)}
+.tr td.t{padding:0 1.6mm}
+.assin{position:absolute;left:12mm;right:10mm;bottom:15mm;display:flex;justify-content:space-around;font-size:11pt;font-weight:bold;color:var(--verde-esc)}
+.assin div{text-align:center;width:72mm;border-top:.25mm solid #333;padding-top:.8mm}
+/* relatório */
+.trel th{background:var(--verde-rel);color:var(--verde-esc);height:21mm;font-size:12pt;width:50%;border:.25mm solid #6f8f6f}
+.trel th u{display:block;margin:0 auto 1mm;width:45mm;text-decoration:none;border-bottom:.25mm solid #333;color:#000;font-size:12pt}
+.trel td{height:5.3mm;font-size:10.6pt;line-height:5mm;padding:0 2mm;white-space:nowrap;overflow:hidden;border-left:.2mm solid #7f8f7f;border-right:.2mm solid #7f8f7f}
+.mes-cab{font-size:10pt;color:var(--verde-esc);font-weight:bold;margin:0 0 1.5mm}
+
+@media print{
+  @page{size:A4 portrait;margin:0}
+  body{background:#fff}
+  body>*:not(#impressao){display:none!important}
+  #impressao{display:block!important}
+}
+</style>
+</head>
+<body>
+
+<header class="topo oculto" id="topo">
+  <img src="data:image/jpeg;base64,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" alt="">
+  <div class="tt"><b id="topoTurma">—</b><small id="topoEscola">—</small></div>
+  <button class="chip-sync" id="chipSync" onclick="App.irPara('turma','sync')"><i></i><span>—</span></button>
+</header>
+
+<main id="tela"></main>
+
+<nav class="abas oculto" id="abas"><div class="in">
+  <button data-r="dia" onclick="App.irPara('dia')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>Dia</button>
+  <button data-r="mes" onclick="App.irPara('mes')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>Frequência</button>
+  <button data-r="rel" onclick="App.irPara('rel')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/></svg>Relatórios</button>
+  <button data-r="imp" onclick="App.irPara('imp')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>Imprimir</button>
+  <button data-r="turma" onclick="App.irPara('turma')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>Turma</button>
+</div></nav>
+
+<div id="impressao"></div>
+<canvas id="cvMedida" width="10" height="10" style="display:none"></canvas>
+
+<script>
+/* =====================================================================
+   DIÁRIO DE CLASSE – EDUCAÇÃO INFANTIL · SEMED Viseu/PA
+   App offline (PWA). Dados ficam no aparelho e são enviados à central
+   do Monitoramento quando há internet.
+   ===================================================================== */
+const CONFIG = {
+  VERSAO: '1.1.1',
+  // URL /exec da central (Apps Script). Vazio = central ainda não ligada (modo teste).
+  URL_CENTRAL: 'https://script.google.com/macros/s/AKfycbwWKGQA3d97Cjx8nGysDag8VgatVOI5wv9RW7K3mxKoeiEboEWoJEZEMzocmrs3el6V/exec',
+  GRUPOS: ['Berçário','Creche I (CBP I)','Creche II (CBP II)','Creche III (CBP III)','Pré I (CP IV)','Pré II (CP V)'],
+  TURNOS: ['Manhã','Tarde','Integral','Noite'],
+  MIN_FREQ: 60,
+  LINHAS_REGISTRO: 35,
+  LINHAS_RELATORIO: 44,
+  CHAVE: 'diarioEI.v1'
+};
+const BRASAO = 'data:image/jpeg;base64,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';
+const MESES = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+const SEMANA = ['domingo','segunda-feira','terça-feira','quarta-feira','quinta-feira','sexta-feira','sábado'];
+const SIT = {T:'Transferido(a)',D:'Desistente',F:'Falecido(a)'};
+
+/* ---------------- utilidades ---------------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad = n => String(n).padStart(2,'0');
+const ds = (a,m,d) => `${a}-${pad(m)}-${pad(d)}`;               // m = 1..12
+const hojeDS = () => { const d=new Date(); return ds(d.getFullYear(), d.getMonth()+1, d.getDate()); };
+const parse = s => { const [a,m,d]=s.split('-').map(Number); return new Date(a,m-1,d); };
+const fmtBR = s => s ? s.split('-').reverse().join('/') : '';
+const somaDias = (s,n) => { const d=parse(s); d.setDate(d.getDate()+n); return ds(d.getFullYear(), d.getMonth()+1, d.getDate()); };
+const diasNoMes = (a,m) => new Date(a, m, 0).getDate();
+const chaveMes = s => s.slice(0,7);
+const uid = () => Math.random().toString(36).slice(2,10);
+
+function pascoa(a){ // algoritmo de Meeus
+  const A=a%19,B=Math.floor(a/100),C=a%100,D=Math.floor(B/4),E=B%4,F=Math.floor((B+8)/25),G=Math.floor((B-F+1)/3),
+  H=(19*A+B-D-G+15)%30,I=Math.floor(C/4),K=C%4,L=(32+2*E+2*I-H-K)%7,M=Math.floor((A+11*H+22*L)/451),
+  mes=Math.floor((H+L-7*M+114)/31),dia=((H+L-7*M+114)%31)+1; return ds(a,mes,dia);
+}
+function feriados(a){
+  const f = {};
+  [['01-01','Confraternização Universal'],['04-21','Tiradentes'],['05-01','Dia do Trabalho'],['08-15','Adesão do Pará'],
+   ['09-07','Independência do Brasil'],['10-12','N. Sra. Aparecida'],['11-02','Finados'],['11-15','Proclamação da República'],
+   ['11-20','Consciência Negra'],['12-25','Natal']].forEach(([md,n]) => f[`${a}-${md}`]=n);
+  const p = pascoa(a);
+  f[somaDias(p,-48)]='Carnaval'; f[somaDias(p,-47)]='Carnaval'; f[somaDias(p,-2)]='Sexta-feira Santa'; f[somaDias(p,60)]='Corpus Christi';
+  return f;
+}
+
+/* ---------------- armazenamento ---------------- */
+const DB = {
+  estado: { turmas:{}, atual:null },
+  carregar(){
+    try{ const t = localStorage.getItem(CONFIG.CHAVE); if(t) this.estado = JSON.parse(t); }catch(e){ console.warn(e); }
+    if(!this.estado.turmas) this.estado = { turmas:{}, atual:null };
+  },
+  salvar(){
+    try{ localStorage.setItem(CONFIG.CHAVE, JSON.stringify(this.estado)); }
+    catch(e){ toast('Não foi possível salvar no aparelho. Faça um backup agora.'); console.error(e); }
+  },
+  get t(){ return this.estado.turmas[this.estado.atual] || null; },
+  mudou(){ const t=this.t; if(!t) return; t.sync.pend = true; t.atualizado = new Date().toISOString(); this.salvar(); Sync.chip(); }
+};
+
+/* ---------------- regras da turma ---------------- */
+function novaTurma(dados){
+  const ano = Number(dados.ano) || new Date().getFullYear();
+  return Object.assign({
+    codigo: 'LOCAL-'+uid().toUpperCase(), modo:'manual',
+    escola:'', inep:'', professor:'', diretor:'', coordenador:'', ano, grupo:'', turma:'', turno:'',
+    alunos:[], freq:{}, reg:{}, rel:{1:'',2:'',3:'',4:''}, obsLista:'', obsMes:{},
+    cal:{ inicio:`${ano}-02-15`, fim:`${ano}-12-17`, naoLetivos:{}, extras:{} },
+    bim:[{ini:`${ano}-02-15`,fim:`${ano}-04-30`},{ini:`${ano}-05-03`,fim:`${ano}-07-09`},{ini:`${ano}-07-26`,fim:`${ano}-10-01`},{ini:`${ano}-10-04`,fim:`${ano}-12-17`}],
+    sync:{ pend:true, ultima:null, gestorBims:[], erro:null },
+    atualizado: new Date().toISOString()
+  }, dados, {ano});
+}
+const Regras = {
+  fer: {},
+  feriadosDe(a){ return this.fer[a] || (this.fer[a] = feriados(a)); },
+  motivoNaoLetivo(t, d){
+    if(t.cal.extras[d]) return null;
+    if(d < t.cal.inicio) return 'Antes do início do ano letivo';
+    if(d > t.cal.fim) return 'Após o fim do ano letivo';
+    if(t.cal.naoLetivos[d]) return t.cal.naoLetivos[d];
+    if(t.cal.naoLetivosRede && t.cal.naoLetivosRede[d]) return t.cal.naoLetivosRede[d];
+    const f = this.feriadosDe(Number(d.slice(0,4)))[d]; if(f) return 'Feriado: '+f;
+    const w = parse(d).getDay(); if(w===0) return 'Domingo'; if(w===6) return 'Sábado';
+    return null;
+  },
+  letivo(t,d){ return !this.motivoNaoLetivo(t,d); },
+  ativo(al, d){ // criança pode receber presença neste dia?
+    if(al.entrada && d < al.entrada) return false;
+    if(al.sit && al.sitData && d >= al.sitData) return false;
+    return true;
+  },
+  diasLetivosMes(t, a, m){ const r=[]; for(let i=1;i<=diasNoMes(a,m);i++){ const d=ds(a,m,i); if(this.letivo(t,d)) r.push(d);} return r; },
+  mesesLetivos(t){
+    const r=[]; const [ai,mi]=t.cal.inicio.split('-').map(Number), [af,mf]=t.cal.fim.split('-').map(Number);
+    let a=ai,m=mi; while(a<af || (a===af && m<=mf)){ r.push([a,m]); m++; if(m>12){m=1;a++;} }
+    return r;
+  },
+  chamadaFeita(t,d){ const f=t.freq[d]; return !!f && Object.keys(f).length>0; },
+  contMes(t, al, a, m){
+    let p=0,f=0; for(const d of this.diasLetivosMes(t,a,m)){ const v=t.freq[d]?.[al.id]; if(v==='P')p++; else if(v==='A')f++; }
+    return {p,f};
+  },
+  contPeriodo(t, al, ini, fim){
+    let p=0,f=0; for(const d in t.freq){ if(d<ini||d>fim||!this.letivo(t,d)) continue; const v=t.freq[d][al.id]; if(v==='P')p++; else if(v==='A')f++; }
+    return {p,f};
+  },
+  pct(c){ const tot=c.p+c.f; return tot? Math.round(c.p*1000/tot)/10 : null; },
+  aulasMes(t,a,m){ const dias=this.diasLetivosMes(t,a,m); return { previstas:dias.length, dadas:dias.filter(d=>this.chamadaFeita(t,d)).length }; },
+  faltasSeguidas(t, al, ate){
+    let n=0; const dias = Object.keys(t.freq).filter(d=>d<=ate && this.letivo(t,d) && t.freq[d][al.id]).sort().reverse();
+    for(const d of dias){ if(t.freq[d][al.id]==='A') n++; else break; } return n;
+  },
+  ordenados(t){ return t.alunos.filter(a=>!a.oculto).sort((a,b)=>a.ord-b.ord); },
+  bimDe(t,d){ for(let i=0;i<4;i++){ const b=t.bim[i]; if(b && d>=b.ini && d<=b.fim) return i+1; } return 0; },
+  gestorNoDia(t,d){ const b=this.bimDe(t,d); return !!b && (t.sync.gestorBims||[]).includes(b); },
+  gestorNoMes(t,k){ const [a,m]=k.split('-').map(Number); for(let i=1;i<=diasNoMes(a,m);i++) if(this.gestorNoDia(t,ds(a,m,i))) return true; return false; }
+};
+
+/* ---------------- sincronização com a central ---------------- */
+const Sync = {
+  rodando:false,
+  online(){ return navigator.onLine !== false; },
+  chip(){
+    const t=DB.t, el=$('#chipSync'); if(!t||!el) return;
+    el.classList.remove('off','pend');
+    let txt;
+    if(t.modo==='demo'){ txt='Demonstração'; el.classList.add('pend'); }
+    else if(!CONFIG.URL_CENTRAL || t.modo==='manual'){ txt= t.sync.pend? 'Só no aparelho':'Salvo'; el.classList.add('pend'); }
+    else if(!this.online()){ txt='Offline'; el.classList.add('off'); }
+    else if(t.sync.pend){ txt='A enviar'; el.classList.add('pend'); }
+    else txt='Sincronizado';
+    el.querySelector('span').textContent = txt;
+  },
+  async chamar(corpo){
+    // text/plain evita a pré-verificação CORS do Apps Script
+    const r = await fetch(CONFIG.URL_CENTRAL, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify(corpo), redirect:'follow' });
+    const j = await r.json(); if(!j.ok) throw new Error(j.erro || 'Erro na central'); return j;
+  },
+  pacote(t){
+    const freqMensal = {};
+    for(const [a,m] of Regras.mesesLetivos(t)){
+      const k = ds(a,m,1).slice(0,7), au = Regras.aulasMes(t,a,m); if(!au.dadas) continue;
+      freqMensal[k] = { aulasDadas:au.dadas, aulasPrevistas:au.previstas, alunos:{} };
+      for(const al of t.alunos){ const c=Regras.contMes(t,al,a,m); if(c.p||c.f) freqMensal[k].alunos[al.id]={p:c.p,f:c.f}; }
+    }
+    const freqBim = {};
+    t.bim.forEach((b,i)=>{
+      let aulas=0; for(const d in t.freq){ if(d>=b.ini && d<=b.fim && Regras.letivo(t,d) && Regras.chamadaFeita(t,d)) aulas++; }
+      if(!aulas) return;
+      const alunos={}; for(const al of t.alunos){ const c=Regras.contPeriodo(t,al,b.ini,b.fim); if(c.p||c.f) alunos[al.id]={p:c.p,f:c.f}; }
+      freqBim['b'+(i+1)] = { aulas, alunos };
+    });
+    return { acao:'sincronizarDiario', versaoApp:CONFIG.VERSAO, codigo:t.codigo, enviadoEm:new Date().toISOString(), freqBim,
+      turma:{ escola:t.escola, inep:t.inep, professor:t.professor, grupo:t.grupo, turma:t.turma, turno:t.turno, ano:t.ano },
+      alunos: t.alunos.map(a=>({id:a.id, nome:a.nome, sit:a.sit||'', sitData:a.sitData||''})),
+      freqMensal, freqDiaria:t.freq, registros:t.reg, relatorios:t.rel };
+  },
+  async enviar(manual){
+    const t=DB.t; if(!t || this.rodando) return;
+    if(t.modo!=='central' || !CONFIG.URL_CENTRAL){ if(manual) toast(t.modo==='demo'?'Turma de demonstração: nada é enviado.':'A central ainda não está ligada. Os dados estão salvos no aparelho.'); return; }
+    if(!this.online()){ if(manual) toast('Sem internet. Os dados ficam guardados e serão enviados depois.'); return; }
+    this.rodando=true;
+    try{
+      const j = await this.chamar(this.pacote(t));
+      t.sync.pend=false; t.sync.ultima=new Date().toISOString(); t.sync.erro=null;
+      t.sync.gestorBims = j.gestorBims || [];
+      this.aplicarRede(t, j);
+      if(Array.isArray(j.alunos)) this.mesclarAlunos(t, j.alunos);
+      DB.salvar(); if(manual) toast('Dados enviados ao monitoramento.');
+    }catch(e){ t.sync.erro=String(e.message||e); DB.salvar(); if(manual) toast('Falha ao enviar: '+t.sync.erro); }
+    this.rodando=false; this.chip(); if(App.rota==='turma') App.render();
+  },
+  aplicarRede(t, j){ // calendário e bimestres definidos pela SEMED (aba DIARIO_CALENDARIO)
+    if(j.cal){ if(j.cal.inicio) t.cal.inicio=j.cal.inicio; if(j.cal.fim) t.cal.fim=j.cal.fim; t.cal.naoLetivosRede = j.cal.naoLetivosRede || {}; }
+    if(Array.isArray(j.bim) && j.bim.length===4) t.bim = j.bim;
+  },
+  mesclarAlunos(t, lista){ // a lista oficial vem da central (gestor prevalece)
+    const ids = new Set(lista.map(n=>n.id));
+    for(const n of lista){
+      const a = t.alunos.find(x=>x.id===n.id);
+      let sitData = n.sit ? (n.sitData || (n.sitBim && t.bim[n.sitBim-1] ? t.bim[n.sitBim-1].ini : '')) : '';
+      if(a && n.sit && a.sit===n.sit && a.sitData) sitData = a.sitData;   // data exata que o professor informou
+      const dados = {ord:n.ord, nome:n.nome, sit:n.sit||'', sitData, central:true};
+      if(a) Object.assign(a, dados);
+      else t.alunos.push(Object.assign({id:n.id, nasc:'', entrada:''}, dados));
+    }
+    // quem saiu da lista oficial (excluído pelo gestor) deixa de aparecer, mas a frequência fica guardada
+    t.alunos.forEach(a=>{ if(a.central && !ids.has(a.id)) a.oculto=true; else if(ids.has(a.id)) delete a.oculto; });
+  },
+  async baixarTurma(codigo){
+    const j = await this.chamar({acao:'abrirTurmaDiario', codigo});
+    const d = j.turma;
+    const {cal, bim, alunos, ...cab} = d;
+    const t = novaTurma(Object.assign(cab, {codigo, modo:'central'}));
+    t.alunos = [];
+    this.aplicarRede(t, d);
+    this.mesclarAlunos(t, d.alunos||[]);
+    t.sync.pend=false;
+    return t;
+  }
+};
+
+/* ---------------- telas ---------------- */
+const App = {
+  rota:'dia', dia:hojeDS(), mes:null, bimAtivo:1, subTurma:null, timer:null,
+
+  iniciar(){
+    DB.carregar();
+    window.addEventListener('online', ()=>{ Sync.chip(); Sync.enviar(); });
+    window.addEventListener('offline', ()=>Sync.chip());
+    window.addEventListener('hashchange', ()=>{ const r=location.hash.slice(1); if(r && r!==this.rota){ this.rota=r; this.render(); } });
+    try{ navigator.storage?.persist?.(); }catch(e){}
+    const r = location.hash.slice(1); if(['dia','mes','rel','imp','turma'].includes(r)) this.rota=r;
+    this.render();
+    setInterval(()=>Sync.enviar(), 5*60*1000);
+    setTimeout(()=>Sync.enviar(), 3000);
+  },
+  irPara(r, sub){ this.rota=r; this.subTurma=sub||null; if(location.hash!=='#'+r) history.replaceState(null,'','#'+r); this.render(); window.scrollTo(0,0); },
+
+  render(){
+    const t = DB.t, tela=$('#tela');
+    $('#topo').classList.toggle('oculto', !t); $('#abas').classList.toggle('oculto', !t);
+    if(!t){ tela.innerHTML = this.vInicio(); return; }
+    // ajusta o dia ao ano letivo da turma
+    if(this.dia.slice(0,4) != t.ano){ this.dia = t.cal.inicio; }
+    if(!this.mes) this.mes = chaveMes(this.dia);
+    $('#topoTurma').textContent = `${t.grupo || 'Turma'} ${t.turma ? '– '+t.turma : ''} · ${t.turno||''} · ${t.ano}`;
+    $('#topoEscola').textContent = t.escola || 'Escola não informada';
+    document.querySelectorAll('nav.abas button').forEach(b=>b.classList.toggle('on', b.dataset.r===this.rota));
+    Sync.chip();
+    const v = {dia:this.vDia, mes:this.vMes, rel:this.vRel, imp:this.vImp, turma:this.vTurma}[this.rota] || this.vDia;
+    tela.innerHTML = v.call(this, t);
+    if(this.rota==='turma' && this.subTurma){ const el=document.getElementById('sec-'+this.subTurma); if(el) el.scrollIntoView({block:'start'}); }
+  },
+
+  /* ---------- tela inicial ---------- */
+  vInicio(){
+    const outras = Object.values(DB.estado.turmas);
+    return `<div class="boasvindas">
+      <img src="${BRASAO}" alt="Brasão de Viseu">
+      <h1>Diário de Classe</h1>
+      <p>Educação Infantil · SEMED Viseu/PA</p>
+      <div class="card" style="text-align:left">
+        <h2>Entrar na minha turma</h2>
+        <p class="sub" style="margin-top:-4px">Digite o código da turma entregue pela gestão da escola.</p>
+        <input type="text" id="inCodigo" class="codigo" placeholder="EX.: EI-4821" autocomplete="off" autocapitalize="characters">
+        <div id="msgCodigo"></div>
+        <button class="btn pri bloco" style="margin-top:10px" onclick="App.entrarCodigo()">Entrar</button>
+      </div>
+      <div class="card" style="text-align:left">
+        <h2>Outras opções</h2>
+        <div class="linha" style="flex-direction:column;align-items:stretch;gap:8px">
+          <button class="btn" onclick="App.criarDemo()">Experimentar com uma turma de demonstração</button>
+          <button class="btn" onclick="App.modalNovaTurma()">Criar turma manualmente (sem código)</button>
+          <button class="btn" onclick="App.importar()">Restaurar a partir de um backup</button>
+        </div>
+      </div>
+      ${outras.length? `<div class="card" style="text-align:left"><h2>Turmas neste aparelho</h2><ul class="itens">${outras.map(o=>`<li><div class="esp"><b>${esc(o.grupo)} ${esc(o.turma)}</b><br><small class="sub">${esc(o.escola)} · ${o.ano}</small></div><button class="btn peq" onclick="App.trocar('${esc(o.codigo)}')">Abrir</button></li>`).join('')}</ul></div>`:''}
+      <p class="sub" style="font-size:12px">Versão ${CONFIG.VERSAO} · funciona sem internet</p>
+    </div>`;
+  },
+  async entrarCodigo(){
+    const c = ($('#inCodigo').value||'').trim().toUpperCase(), msg=$('#msgCodigo');
+    if(!c){ msg.innerHTML='<div class="aviso erro" style="margin-top:8px">Digite o código.</div>'; return; }
+    if(c==='DEMO'){ this.criarDemo(); return; }
+    if(DB.estado.turmas[c]){ this.trocar(c); return; }
+    if(!CONFIG.URL_CENTRAL){ msg.innerHTML='<div class="aviso" style="margin-top:8px">A central do monitoramento ainda não está ligada neste app. Para testar, use a turma de demonstração ou crie a turma manualmente.</div>'; return; }
+    if(!Sync.online()){ msg.innerHTML='<div class="aviso erro" style="margin-top:8px">Para entrar pela primeira vez é preciso estar com internet.</div>'; return; }
+    msg.innerHTML='<div class="aviso info" style="margin-top:8px">Buscando a turma…</div>';
+    try{ const t = await Sync.baixarTurma(c); DB.estado.turmas[c]=t; DB.estado.atual=c; DB.salvar(); this.irPara('dia'); toast('Turma carregada.'); }
+    catch(e){ msg.innerHTML=`<div class="aviso erro" style="margin-top:8px">${esc(e.message||'Código não encontrado.')}</div>`; }
+  },
+  trocar(c){ DB.estado.atual=c; DB.salvar(); this.mes=null; this.dia=hojeDS(); this.irPara('dia'); },
+
+  /* ---------- DIA: chamada + registro ---------- */
+  vDia(t){
+    const d=this.dia, dt=parse(d), motivo=Regras.motivoNaoLetivo(t,d), al=Regras.ordenados(t);
+    const f=t.freq[d]||{}; let p=0,a=0; for(const k in f){ if(f[k]==='P')p++; else if(f[k]==='A')a++; }
+    const ativos = al.filter(x=>Regras.ativo(x,d)).length;
+    const gest = Regras.gestorNoDia(t,d);
+    let html = `<div class="card">
+      <div class="navdia">
+        <button class="seta" onclick="App.moverDia(-1)" aria-label="Dia anterior">‹</button>
+        <div class="data"><b>${dt.getDate()} de ${MESES[dt.getMonth()]}</b><small>${SEMANA[dt.getDay()]}${d===hojeDS()?' · hoje':''}</small>
+          <input type="date" value="${d}" min="${t.cal.inicio}" max="${t.cal.fim}" onchange="App.irDia(this.value)"></div>
+        <button class="seta" onclick="App.moverDia(1)" aria-label="Próximo dia">›</button>
+      </div>`;
+    if(motivo){
+      html += `<div class="aviso info" style="margin:12px 0 0">Dia não letivo — ${esc(motivo)}.
+        ${d>=t.cal.inicio && d<=t.cal.fim ? `<div style="margin-top:8px"><button class="btn peq" onclick="App.tornarLetivo('${d}')">Houve aula neste dia</button></div>`:''}</div></div>`;
+      html += `<div class="linha"><button class="btn" onclick="App.proximoLetivo(-1)">‹ Dia letivo anterior</button><span class="esp"></span><button class="btn" onclick="App.proximoLetivo(1)">Próximo dia letivo ›</button></div>`;
+      return html;
+    }
+    html += `<div class="resumo-dia"><div><b style="color:var(--pres)">${p}</b><small>Presentes</small></div><div><b style="color:var(--aus)">${a}</b><small>Ausentes</small></div><div><b>${ativos-p-a}</b><small>Sem marcar</small></div></div></div>`;
+    if(gest) html += `<div class="aviso">A frequência do ${Regras.bimDe(t,d)}º bimestre foi lançada ou corrigida pelo gestor no monitoramento. Para o monitoramento valem os números do gestor; o que você marcar aqui continua no diário impresso.</div>`;
+    html += `<div class="card"><div class="linha" style="margin-bottom:6px"><h2 style="margin:0">Chamada</h2><span class="esp"></span>
+      <button class="btn peq" onclick="App.todosPresentes()">Todos presentes</button></div>`;
+    if(!al.length) html += `<p class="sub">Nenhuma criança cadastrada. <a href="#turma" onclick="App.irPara('turma','criancas');return false">Cadastrar crianças</a></p>`;
+    html += `<ul class="lista-cham">${al.map(x=>{
+      const ok=Regras.ativo(x,d), v=f[x.id]||'';
+      const info = x.sit && x.sitData && d>=x.sitData ? `${SIT[x.sit]} em ${fmtBR(x.sitData)}` : (x.entrada && d<x.entrada ? `Entrada em ${fmtBR(x.entrada)}` : '');
+      const fs = ok ? Regras.faltasSeguidas(t,x,d) : 0;
+      return `<li class="${ok?'':'inativo'}"><span class="ord">${pad(x.ord)}</span><div class="nm"><b>${esc(x.nome)}</b>
+        ${info?`<small>${info}</small>`: fs>=3?`<small style="color:var(--aus);font-weight:600">${fs} faltas seguidas</small>`:''}</div>
+        ${ok?`<div class="pa"><button class="p ${v==='P'?'on':''}" onclick="App.marcar('${x.id}','P')">P</button><button class="a ${v==='A'?'on':''}" onclick="App.marcar('${x.id}','A')">A</button></div>`:''}
+      </li>`;}).join('')}</ul></div>`;
+    const reg = t.reg[d]||'';
+    html += `<div class="card"><h2>Registro das experiências vivenciadas</h2>
+      <textarea id="txReg" rows="7" placeholder="Descreva as experiências do dia: o que foi proposto, como as crianças participaram, descobertas, interações…" oninput="App.salvarReg(this.value)">${esc(reg)}</textarea>
+      <div class="linha"><span class="salvo" id="salvoReg"></span><span class="esp"></span><span class="cont" id="contReg">${App.infoLinhas(reg)}</span></div>
+      <p class="sub" style="font-size:12px;margin:6px 0 0">Dica: no celular, use o microfone do teclado para ditar o registro.</p></div>`;
+    return html;
+  },
+  infoLinhas(txt){ if(!txt.trim()) return ''; const n = Print.quebrar(txt, Print.larguraRegistro(), Print.fonteRegistro).length; return `${n} linha${n>1?'s':''} no diário impresso`; },
+  moverDia(n){ this.dia = somaDias(this.dia, n); this.render(); },
+  irDia(v){ if(v){ this.dia=v; this.render(); } },
+  proximoLetivo(n){ const t=DB.t; let d=this.dia; for(let i=0;i<60;i++){ d=somaDias(d,n); if(d<t.cal.inicio||d>t.cal.fim) break; if(Regras.letivo(t,d)){ this.dia=d; break; } } this.render(); },
+  tornarLetivo(d){ const t=DB.t; delete t.cal.naoLetivos[d]; t.cal.extras[d]=true; DB.mudou(); this.render(); },
+  marcar(id, v){ const t=DB.t, d=this.dia; t.freq[d]=t.freq[d]||{}; if(t.freq[d][id]===v) delete t.freq[d][id]; else t.freq[d][id]=v; if(!Object.keys(t.freq[d]).length) delete t.freq[d]; DB.mudou(); this.render(); },
+  todosPresentes(){ const t=DB.t, d=this.dia; t.freq[d]=t.freq[d]||{}; for(const a of t.alunos) if(Regras.ativo(a,d) && !t.freq[d][a.id]) t.freq[d][a.id]='P'; DB.mudou(); this.render(); toast('Os que não estavam marcados ficaram presentes. Toque em "A" para quem faltou.'); },
+  salvarReg(v){
+    const t=DB.t, d=this.dia; if(v.trim()) t.reg[d]=v; else delete t.reg[d];
+    clearTimeout(this.timer); $('#salvoReg').textContent='';
+    this.timer=setTimeout(()=>{ DB.mudou(); const s=$('#salvoReg'); if(s) s.textContent='✓ Salvo'; const c=$('#contReg'); if(c) c.textContent=App.infoLinhas(v); }, 500);
+  },
+
+  /* ---------- MÊS: grade de frequência ---------- */
+  vMes(t){
+    const meses = Regras.mesesLetivos(t);
+    if(!meses.some(([a,m])=>ds(a,m,1).slice(0,7)===this.mes)) this.mes = ds(meses[0][0],meses[0][1],1).slice(0,7);
+    const [a,m] = this.mes.split('-').map(Number), n=diasNoMes(a,m), al=Regras.ordenados(t);
+    const au=Regras.aulasMes(t,a,m), gest=Regras.gestorNoMes(t,this.mes);
+    let somaP=0,somaF=0; const linhas=al.map(x=>{ const c=Regras.contMes(t,x,a,m); somaP+=c.p; somaF+=c.f; return c; });
+    const pctMes = Regras.pct({p:somaP,f:somaF});
+    const fimAte = this.mes+'-'+pad(n);
+    const alertas = al.map(x=>({x, c:Regras.contPeriodo(t,x,t.cal.inicio,fimAte)})).filter(o=>{ const p=Regras.pct(o.c); return p!==null && p<CONFIG.MIN_FREQ; });
+    let h = `<div class="seg">${meses.map(([aa,mm])=>{const k=ds(aa,mm,1).slice(0,7);return `<button class="${k===this.mes?'on':''}" onclick="App.mes='${k}';App.render()">${MESES[mm-1].slice(0,3)}</button>`;}).join('')}</div>`;
+    h += `<div class="kpis"><div class="kpi"><small>Aulas dadas</small><b>${au.dadas}</b></div><div class="kpi"><small>Aulas previstas</small><b>${au.previstas}</b></div>
+      <div class="kpi"><small>Frequência do mês</small><b>${pctMes===null?'—':pctMes.toString().replace('.',',')+'%'}</b></div><div class="kpi"><small>Abaixo de ${CONFIG.MIN_FREQ}% no ano</small><b style="color:${alertas.length?'var(--aus)':'inherit'}">${alertas.length}</b></div></div>`;
+    if(gest) h += `<div class="aviso">Parte deste mês está num bimestre lançado ou corrigido pelo gestor no monitoramento. Para o monitoramento valem os números do gestor.</div>`;
+    h += `<div class="card" style="padding:10px"><div class="tab-wrap"><table class="grade"><thead><tr><th class="nome">Criança</th>`;
+    for(let i=1;i<=n;i++){ const d=ds(a,m,i), nl=!Regras.letivo(t,d); h+=`<th class="${nl?'nl':''}" title="${esc(Regras.motivoNaoLetivo(t,d)||'')}">${pad(i)}</th>`; }
+    h += `<th>P</th><th>F</th><th>%</th></tr></thead><tbody>`;
+    al.forEach((x,ix)=>{
+      h += `<tr><td class="nome" title="${esc(x.nome)}">${pad(x.ord)} ${esc(x.nome)}</td>`;
+      for(let i=1;i<=n;i++){ const d=ds(a,m,i); if(!Regras.letivo(t,d)) { h+='<td class="nl"></td>'; continue; }
+        const v=t.freq[d]?.[x.id]||''; h+=`<td class="${v}" onclick="App.dia='${d}';App.irPara('dia')" style="cursor:pointer">${v}</td>`; }
+      const c=linhas[ix], p=Regras.pct(c);
+      h += `<td class="tot">${c.p}</td><td class="tot">${c.f}</td><td class="tot ${p!==null&&p<CONFIG.MIN_FREQ?'baixo':''}">${p===null?'':Math.round(p)}</td></tr>`;
+    });
+    h += `</tbody></table></div><div class="legenda"><span><i style="background:var(--pres)"></i>P presente</span><span><i style="background:var(--aus)"></i>A ausente</span><span><i style="background:#eef0ec"></i>não letivo</span><span>Toque num dia para abrir a chamada</span></div></div>`;
+    if(alertas.length) h += `<div class="card"><h2>Atenção à frequência (acumulado do ano)</h2><ul class="itens">${alertas.map(o=>`<li><span class="esp">${esc(o.x.nome)}</span><span class="tag red">${String(Regras.pct(o.c)).replace('.',',')}%</span></li>`).join('')}</ul>
+      <p class="sub" style="font-size:12px;margin:8px 0 0">A frequência mínima na Educação Infantil é ${CONFIG.MIN_FREQ}% do total de horas.</p></div>`;
+    h += `<div class="card"><h2>Observação do mês</h2><textarea rows="3" placeholder="Aparece no campo OBSERVAÇÃO da folha de frequência" oninput="App.salvarObsMes(this.value)">${esc(t.obsMes[this.mes]||'')}</textarea></div>`;
+    return h;
+  },
+  salvarObsMes(v){ const t=DB.t; if(v.trim()) t.obsMes[this.mes]=v; else delete t.obsMes[this.mes]; clearTimeout(this.timer); this.timer=setTimeout(()=>DB.mudou(),500); },
+
+  /* ---------- RELATÓRIOS ---------- */
+  vRel(t){
+    const b=this.bimAtivo, per=t.bim[b-1], regs=Object.keys(t.reg).filter(d=>d>=per.ini&&d<=per.fim).sort();
+    let h = `<div class="seg">${[1,2,3,4].map(i=>`<button class="${i===b?'on':''}" onclick="App.bimAtivo=${i};App.render()">${i}º Bimestre</button>`).join('')}</div>`;
+    h += `<div class="card"><h2>Relatório da turma · ${b}º bimestre</h2><p class="sub" style="margin-top:-6px">Período: ${fmtBR(per.ini)} a ${fmtBR(per.fim)}</p>`;
+    h += `<details class="reg"><summary>Registros do período (${regs.length})</summary>${regs.length? regs.map(d=>`<div class="r"><b>${fmtBR(d)}</b> — ${esc(t.reg[d])}</div>`).join('') : '<div class="r">Nenhum registro no período.</div>'}</details>`;
+    h += `<textarea id="txRel" rows="16" placeholder="Relate as conquistas, avanços, dificuldades e possibilidades de aprendizagem da turma no bimestre…" oninput="App.salvarRel(this.value)">${esc(t.rel[b]||'')}</textarea>
+      <div class="linha" style="margin-top:6px"><button class="btn peq" onclick="App.inserirFreqRel()">Inserir dados de frequência do bimestre</button><span class="esp"></span><span class="cont" id="contRel">${App.infoRel(t.rel[b]||'')}</span></div></div>`;
+    return h;
+  },
+  infoRel(txt){ if(!txt.trim()) return ''; const n=Print.linhasRelatorio(txt).length; const pg=Math.ceil(n/CONFIG.LINHAS_RELATORIO); return `${n} linhas · ${pg} página${pg>1?'s':''}`; },
+  salvarRel(v){ const t=DB.t; t.rel[this.bimAtivo]=v; clearTimeout(this.timer); this.timer=setTimeout(()=>{ DB.mudou(); const c=$('#contRel'); if(c) c.textContent=App.infoRel(v); },500); },
+  inserirFreqRel(){
+    const t=DB.t, per=t.bim[this.bimAtivo-1]; let dadas=0; for(const d in t.freq){ if(d>=per.ini&&d<=per.fim&&Regras.letivo(t,d)&&Regras.chamadaFeita(t,d)) dadas++; }
+    let P=0,F=0; for(const a of t.alunos){ const c=Regras.contPeriodo(t,a,per.ini,per.fim); P+=c.p; F+=c.f; }
+    const pct = Regras.pct({p:P,f:F});
+    const frase = `No ${this.bimAtivo}º bimestre foram realizados ${dadas} dias de atendimento, com frequência média da turma de ${pct===null?'—':String(pct).replace('.',',')}%.`;
+    const tx=$('#txRel'); tx.value = (tx.value.trim()? tx.value.trimEnd()+'\n\n':'') + frase; this.salvarRel(tx.value);
+  },
+
+  /* ---------- IMPRIMIR ---------- */
+  vImp(t){
+    const meses=Regras.mesesLetivos(t); if(this.selImp && this.selImp.codigo!==t.codigo) this.selImp=null; this.selImp = this.selImp || {codigo:t.codigo, capa:true, lista:true, freq:true, reg:true, rel:true, meses:{}, bims:{1:true,2:true,3:true,4:true}, inst:false};
+    const s=this.selImp; meses.forEach(([a,m])=>{ const k=ds(a,m,1).slice(0,7); if(s.meses[k]===undefined) s.meses[k]= Regras.aulasMes(t,a,m).dadas>0 || !!Object.keys(t.reg).find(d=>d.startsWith(k)); });
+    const pags = Print.contar(t, s);
+    let h = `<div class="card"><h2>Imprimir o diário</h2><p class="sub" style="margin-top:-6px">Mesmo layout do diário oficial da rede, em A4 retrato, só com as páginas que você precisar.</p>
+      <div class="contador-papel"><b>${pags}</b><div><b style="font-size:15px">folha${pags>1?'s':''} A4</b><br><small class="sub">o diário em branco tem 45 folhas</small></div></div>`;
+    const ck=(k,tit,sub)=>`<label class="check"><input type="checkbox" ${s[k]?'checked':''} onchange="App.selImp.${k}=this.checked;App.render()"><span class="esp">${tit}<small>${sub}</small></span></label>`;
+    h += ck('capa','Capa','Escola, professor(a), diretor(a), ano, grupo, turma e turno');
+    h += ck('lista','Lista das crianças','Nome e data de nascimento');
+    h += ck('freq','Frequência dos alunos','Uma folha por mês, com totais calculados');
+    h += ck('reg','Registro das experiências','Só as linhas usadas, com assinaturas em cada folha');
+    if(s.freq||s.reg) h += `<div class="meses-ck">${meses.map(([a,m])=>{const k=ds(a,m,1).slice(0,7);return `<label><input type="checkbox" ${s.meses[k]?'checked':''} onchange="App.selImp.meses['${k}']=this.checked;App.render()">${MESES[m-1].slice(0,3)}</label>`;}).join('')}</div>`;
+    h += ck('rel','Relatório da turma','Por bimestre');
+    if(s.rel) h += `<div class="meses-ck">${[1,2,3,4].map(i=>`<label><input type="checkbox" ${s.bims[i]?'checked':''} onchange="App.selImp.bims[${i}]=this.checked;App.render()">${i}º bim.</label>`).join('')}</div>`;
+    h += `<button class="btn pri bloco" style="margin-top:14px" onclick="Print.imprimir()" ${pags?'':'disabled'}>Imprimir / salvar em PDF</button>
+      <p class="sub" style="font-size:12px;margin:8px 0 0">Na janela de impressão, escolha papel A4, margens "Nenhuma" e ative "Gráficos de fundo" para as cores saírem.</p></div>`;
+    h += `<div class="aviso info">As páginas institucionais (hino, apresentação, orientações e objetivos de aprendizagem) não mudam de um ano para o outro: podem ser impressas uma vez por escola, a partir do modelo original.</div>`;
+    return h;
+  },
+
+  /* ---------- TURMA ---------- */
+  vTurma(t){
+    const al=Regras.ordenados(t);
+    let h = '';
+    if(t.modo==='demo') h += `<div class="aviso">Esta é uma <b>turma de demonstração</b>, com nomes fictícios. Fique à vontade para testar tudo.</div>`;
+    h += `<div class="card" id="sec-dados"><h2>Dados do diário</h2>
+      <label class="campo"><span>Nome da escola</span><input type="text" value="${esc(t.escola)}" onchange="App.setT('escola',this.value)"></label>
+      <div class="grade2"><label class="campo"><span>INEP</span><input type="text" inputmode="numeric" value="${esc(t.inep)}" onchange="App.setT('inep',this.value)"></label>
+      <label class="campo"><span>Ano letivo</span><input type="number" value="${t.ano}" disabled></label></div>
+      <label class="campo"><span>Professor(a)</span><input type="text" value="${esc(t.professor)}" onchange="App.setT('professor',this.value)"></label>
+      <label class="campo"><span>Diretor(a)</span><input type="text" value="${esc(t.diretor)}" onchange="App.setT('diretor',this.value)"></label>
+      <div class="grade2"><label class="campo"><span>Grupo</span><select onchange="App.setT('grupo',this.value)"><option value=""></option>${CONFIG.GRUPOS.map(g=>`<option ${g===t.grupo?'selected':''}>${g}</option>`).join('')}</select></label>
+      <label class="campo"><span>Turma</span><input type="text" value="${esc(t.turma)}" onchange="App.setT('turma',this.value)"></label></div>
+      <label class="campo"><span>Turno</span><select onchange="App.setT('turno',this.value)"><option value=""></option>${CONFIG.TURNOS.map(g=>`<option ${g===t.turno?'selected':''}>${g}</option>`).join('')}</select></label>
+      ${t.modo==='central'?'<p class="sub" style="font-size:12px;margin:0">Escola, turma e crianças vêm do monitoramento. Alterações feitas pelo gestor prevalecem.</p>':''}</div>`;
+    h += `<div class="card" id="sec-criancas"><div class="linha"><h2 style="margin:0">Crianças (${al.length})</h2><span class="esp"></span>${t.modo==='central'?'':'<button class="btn peq pri" onclick="App.modalAluno()">+ Adicionar</button>'}</div>
+      ${t.modo==='central'?'<p class="sub" style="font-size:12px;margin:6px 0 0">A lista vem do monitoramento. Para incluir, transferir ou corrigir o nome de uma criança, fale com a gestão da escola.</p>':''}
+      <ul class="itens">${al.map(x=>`<li><span class="ord" style="width:24px;font-weight:700;color:var(--suave)">${pad(x.ord)}</span><div class="esp"><b style="font-weight:600">${esc(x.nome)}</b><br><small class="sub">${x.nasc?fmtBR(x.nasc):'sem data de nascimento'}${x.sit?` · <span class="tag ${x.sit==='T'?'ama':'red'}">${SIT[x.sit]} ${fmtBR(x.sitData)}</span>`:''}</small></div><button class="btn peq" onclick="App.modalAluno('${x.id}')">Editar</button></li>`).join('')}</ul>
+      <label class="campo" style="margin-top:10px"><span>Observação da lista</span><textarea rows="2" onchange="App.setT('obsLista',this.value)">${esc(t.obsLista)}</textarea></label></div>`;
+    const nl = Object.keys(t.cal.naoLetivos).sort(), ex=Object.keys(t.cal.extras).sort();
+    h += `<div class="card" id="sec-cal"><h2>Calendário letivo</h2>
+      <div class="grade2"><label class="campo"><span>Início das aulas</span><input type="date" value="${t.cal.inicio}" ${t.modo==='central'?'disabled ':''}onchange="App.setCal('inicio',this.value)"></label>
+      <label class="campo"><span>Fim das aulas</span><input type="date" value="${t.cal.fim}" ${t.modo==='central'?'disabled ':''}onchange="App.setCal('fim',this.value)"></label></div>
+      ${t.modo==='central'?'<p class="sub" style="font-size:12px;margin:0 0 8px">Datas definidas pela SEMED para toda a rede.</p>':''}<h3>Bimestres</h3>${t.bim.map((b,i)=>`<div class="grade2"><label class="campo"><span>${i+1}º início</span><input type="date" value="${b.ini}" ${t.modo==='central'?'disabled ':''}onchange="App.setBim(${i},'ini',this.value)"></label><label class="campo"><span>${i+1}º fim</span><input type="date" value="${b.fim}" ${t.modo==='central'?'disabled ':''}onchange="App.setBim(${i},'fim',this.value)"></label></div>`).join('')}
+      ${t.cal.naoLetivosRede && Object.keys(t.cal.naoLetivosRede).length ? `<p class="sub" style="font-size:12px">Calendário da SEMED: ${Object.keys(t.cal.naoLetivosRede).length} dia(s) sem aula já definidos pela rede.</p>`:''}
+      <h3>Dias sem aula (além de sábados, domingos e feriados nacionais/estaduais)</h3>
+      <ul class="itens">${nl.map(d=>`<li><span class="esp">${fmtBR(d)} — ${esc(t.cal.naoLetivos[d])}</span><button class="btn peq perigo" onclick="App.remNL('${d}')">Remover</button></li>`).join('') || '<li class="sub">Nenhum. Inclua feriados municipais, recesso, planejamento etc.</li>'}</ul>
+      ${ex.length?`<h3>Dias letivos extras</h3><ul class="itens">${ex.map(d=>`<li><span class="esp">${fmtBR(d)} (${SEMANA[parse(d).getDay()]})</span><button class="btn peq perigo" onclick="App.remEx('${d}')">Remover</button></li>`).join('')}</ul>`:''}
+      <div class="grade2" style="margin-top:10px;align-items:end"><label class="campo"><span>Data</span><input type="date" id="nlData"></label><label class="campo"><span>Motivo</span><input type="text" id="nlMotivo" placeholder="Ex.: Recesso escolar"></label></div>
+      <div class="linha"><label class="sub" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="nlAte"> até</label><input type="date" id="nlFim" style="max-width:180px"><span class="esp"></span><button class="btn peq pri" onclick="App.addNL()">Adicionar</button></div></div>`;
+    const ult = t.sync.ultima ? new Date(t.sync.ultima).toLocaleString('pt-BR') : 'nunca';
+    h += `<div class="card" id="sec-sync"><h2>Monitoramento e backup</h2>`;
+    if(t.modo==='central') h += `<p class="sub">Código da turma: <b>${esc(t.codigo)}</b><br>Último envio: ${ult}${t.sync.pend?' · <span class="tag ama">há alterações a enviar</span>':''}${t.sync.erro?`<br><span style="color:var(--aus)">Último erro: ${esc(t.sync.erro)}</span>`:''}</p>
+      <button class="btn pri" onclick="Sync.enviar(true)">Enviar agora</button>`;
+    else h += `<p class="sub">${t.modo==='demo'?'Turma de demonstração: nada é enviado ao monitoramento.':'Turma criada manualmente: os dados ficam só neste aparelho. Faça backups com frequência.'}</p>`;
+    h += `<h3>Backup</h3><p class="sub" style="margin-top:-4px">Gera um arquivo com todo o diário desta turma, para guardar ou passar para outro aparelho.</p>
+      <div class="linha"><button class="btn" onclick="App.exportar()">Baixar backup</button><button class="btn" onclick="App.importar()">Restaurar backup</button></div></div>`;
+    h += `<div class="card"><h2>Aparelho</h2><div class="linha"><button class="btn" onclick="App.sairTurma()">Trocar / adicionar turma</button><span class="esp"></span><button class="btn perigo" onclick="App.apagarTurma()">Remover turma deste aparelho</button></div>
+      <p class="sub" style="font-size:12px;margin:10px 0 0">Diário de Classe EI · versão ${CONFIG.VERSAO}</p></div>`;
+    return h;
+  },
+  setT(k,v){ DB.t[k]=v.trim? v.trim(): v; DB.mudou(); this.render(); },
+  setCal(k,v){ if(!v) return; DB.t.cal[k]=v; DB.mudou(); this.render(); },
+  setBim(i,k,v){ if(!v) return; DB.t.bim[i][k]=v; DB.mudou(); },
+  addNL(){
+    const d=$('#nlData').value, m=$('#nlMotivo').value.trim()||'Sem aula', ate=$('#nlAte').checked, f=$('#nlFim').value;
+    if(!d){ toast('Escolha a data.'); return; }
+    const t=DB.t; let x=d; const fim = ate&&f&&f>=d ? f : d;
+    while(x<=fim){ t.cal.naoLetivos[x]=m; delete t.cal.extras[x]; x=somaDias(x,1); }
+    DB.mudou(); this.render(); toast('Dia(s) sem aula registrado(s).');
+  },
+  remNL(d){ delete DB.t.cal.naoLetivos[d]; DB.mudou(); this.render(); },
+  remEx(d){ delete DB.t.cal.extras[d]; DB.mudou(); this.render(); },
+
+  modalAluno(id){
+    const t=DB.t, x = id? t.alunos.find(a=>a.id===id) : {nome:'',nasc:'',sit:'',sitData:'',entrada:''};
+    const bloq = t.modo==='central';
+    modal(`<h2>${id?'Editar criança':'Adicionar criança'}</h2>
+      ${bloq?'<div class="aviso info">Nome e situação vêm do monitoramento (só o gestor altera). Aqui você completa a data de nascimento e, se souber, a data exata da transferência ou desistência.</div>':''}
+      <label class="campo"><span>Nome completo</span><input type="text" id="mNome" value="${esc(x.nome)}" ${bloq?'disabled':''}></label>
+      <div class="grade2"><label class="campo"><span>Data de nascimento</span><input type="date" id="mNasc" value="${x.nasc||''}"></label>
+      <label class="campo"><span>Entrada na turma</span><input type="date" id="mEnt" value="${x.entrada||''}"></label></div>
+      <div class="grade2"><label class="campo"><span>Situação</span><select id="mSit" ${bloq?'disabled':''}><option value="">Frequentando</option>${Object.entries(SIT).map(([k,v])=>`<option value="${k}" ${x.sit===k?'selected':''}>${v}</option>`).join('')}</select></label>
+      <label class="campo"><span>Desde</span><input type="date" id="mSitData" value="${x.sitData||''}"></label></div>
+      <div class="linha" style="margin-top:6px">${id && t.modo!=='central'?`<button class="btn perigo" onclick="App.remAluno('${id}')">Excluir</button>`:''}<span class="esp"></span><button class="btn" onclick="fecharModal()">Cancelar</button><button class="btn pri" onclick="App.salvarAluno('${id||''}')">Salvar</button></div>`);
+  },
+  salvarAluno(id){
+    const t=DB.t, nome=$('#mNome').value.trim().toUpperCase(); if(!nome){ toast('Informe o nome.'); return; }
+    const sit=$('#mSit').value, sitData=$('#mSitData').value;
+    if(sit && !sitData){ toast('Informe a data da situação.'); return; }
+    const dados={nome, nasc:$('#mNasc').value, entrada:$('#mEnt').value, sit, sitData: sit?sitData:''};
+    if(id) Object.assign(t.alunos.find(a=>a.id===id), dados);
+    else { t.alunos.push(Object.assign({id:uid(), ord: Math.max(0,...t.alunos.map(a=>a.ord))+1}, dados)); }
+    if(sit) for(const d in t.freq){ if(d>=sitData && t.freq[d][id]) delete t.freq[d][id]; }
+    DB.mudou(); fecharModal(); this.render();
+  },
+  remAluno(id){ if(!confirm('Excluir esta criança e as presenças dela?')) return; const t=DB.t; t.alunos=t.alunos.filter(a=>a.id!==id); t.alunos.sort((a,b)=>a.ord-b.ord).forEach((a,i)=>a.ord=i+1); for(const d in t.freq) delete t.freq[d][id]; DB.mudou(); fecharModal(); this.render(); },
+
+  modalNovaTurma(){
+    modal(`<h2>Criar turma manualmente</h2><p class="sub" style="margin-top:-6px">Use quando a turma ainda não tem código no monitoramento. Os dados ficam só neste aparelho.</p>
+      <label class="campo"><span>Escola</span><input type="text" id="nEsc"></label>
+      <div class="grade2"><label class="campo"><span>INEP</span><input type="text" id="nInep" inputmode="numeric"></label><label class="campo"><span>Ano letivo</span><input type="number" id="nAno" value="${new Date().getFullYear()+ (new Date().getMonth()>=10?1:0)}"></label></div>
+      <label class="campo"><span>Professor(a)</span><input type="text" id="nProf"></label>
+      <div class="grade2"><label class="campo"><span>Grupo</span><select id="nGru">${CONFIG.GRUPOS.map(g=>`<option>${g}</option>`).join('')}</select></label><label class="campo"><span>Turma</span><input type="text" id="nTur" placeholder="Ex.: A"></label></div>
+      <label class="campo"><span>Turno</span><select id="nTurno">${CONFIG.TURNOS.map(g=>`<option>${g}</option>`).join('')}</select></label>
+      <div class="linha"><span class="esp"></span><button class="btn" onclick="fecharModal()">Cancelar</button><button class="btn pri" onclick="App.criarManual()">Criar</button></div>`);
+  },
+  criarManual(){
+    const t=novaTurma({escola:$('#nEsc').value.trim(), inep:$('#nInep').value.trim(), ano:$('#nAno').value, professor:$('#nProf').value.trim(), grupo:$('#nGru').value, turma:$('#nTur').value.trim(), turno:$('#nTurno').value});
+    DB.estado.turmas[t.codigo]=t; DB.estado.atual=t.codigo; DB.salvar(); fecharModal(); this.irPara('turma','criancas');
+  },
+  criarDemo(){
+    const t = Demo.gerar(); DB.estado.turmas[t.codigo]=t; DB.estado.atual=t.codigo; DB.salvar(); this.dia=Demo.diaInicial; this.mes=null; this.irPara('dia');
+    toast('Turma de demonstração criada com dados fictícios.');
+  },
+  sairTurma(){ DB.estado.atual=null; DB.salvar(); this.render(); },
+  apagarTurma(){
+    const t=DB.t; const aviso = t.sync.pend && t.modo!=='demo' ? '\n\nATENÇÃO: há alterações que ainda não foram enviadas. Faça um backup antes.' : '';
+    if(!confirm(`Remover a turma ${t.grupo} ${t.turma} deste aparelho?${aviso}`)) return;
+    delete DB.estado.turmas[t.codigo]; DB.estado.atual=null; DB.salvar(); this.render();
+  },
+  exportar(){
+    const t=DB.t, nome=`Diario EI ${t.grupo} ${t.turma} ${t.ano} ${hojeDS()}.json`.replace(/[^\w .-]/g,'');
+    const blob=new Blob([JSON.stringify({tipo:'diarioEI', versao:CONFIG.VERSAO, turma:t},null,1)],{type:'application/json'});
+    const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=nome; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+  },
+  importar(){
+    const i=document.createElement('input'); i.type='file'; i.accept='.json,application/json';
+    i.onchange=async()=>{ try{ const j=JSON.parse(await i.files[0].text()); if(j.tipo!=='diarioEI'||!j.turma) throw 0;
+      const t=j.turma; if(DB.estado.turmas[t.codigo] && !confirm('Esta turma já existe neste aparelho. Substituir pelos dados do backup?')) return;
+      DB.estado.turmas[t.codigo]=t; DB.estado.atual=t.codigo; DB.salvar(); this.mes=null; this.irPara('dia'); toast('Backup restaurado.');
+    }catch(e){ toast('Arquivo de backup inválido.'); } };
+    i.click();
+  }
+};
+
+/* ---------------- impressão fiel ao modelo ---------------- */
+const Print = {
+  fonteRegistro: '11.2pt "Times New Roman", Times, Tinos, "Liberation Serif", serif',
+  fonteRelatorio: '10.6pt "Times New Roman", Times, Tinos, "Liberation Serif", serif',
+  mm: 96/25.4,
+  larguraRegistro(){ return (188 - 9.5 - 3.6) * this.mm; },
+  larguraRelatorio(){ return (188 - 4.5) * this.mm; },
+  quebrar(txt, larg, fonte){
+    const cv=$('#cvMedida').getContext('2d'); cv.font=fonte; const out=[];
+    for(const par of String(txt).replace(/\r/g,'').split('\n')){
+      const pal = par.split(/\s+/).filter(Boolean); if(!pal.length){ out.push(''); continue; }
+      let l='';
+      for(let w of pal){
+        while(cv.measureText(w).width > larg){ // palavra maior que a linha
+          let k=w.length; while(k>1 && cv.measureText(w.slice(0,k)).width>larg) k--;
+          if(l){ out.push(l); l=''; } out.push(w.slice(0,k)); w=w.slice(k);
+        }
+        const tst = l? l+' '+w : w;
+        if(cv.measureText(tst).width <= larg) l=tst; else { out.push(l); l=w; }
+      }
+      if(l) out.push(l);
+    }
+    while(out.length && out[out.length-1]==='') out.pop();
+    return out;
+  },
+  linhasRegistroMes(t, k){
+    const linhas=[]; Object.keys(t.reg).filter(d=>d.startsWith(k)).sort().forEach(d=>{
+      this.quebrar(t.reg[d], this.larguraRegistro(), this.fonteRegistro).forEach((l,i)=>linhas.push({dia:i?'':pad(Number(d.slice(8))), t:l}));
+    });
+    return linhas;
+  },
+  linhasRelatorio(txt){ return this.quebrar(txt, this.larguraRelatorio(), this.fonteRelatorio); },
+  contar(t,s){
+    let n=0; if(s.capa)n++; if(s.lista) n+=Math.max(1,Math.ceil(t.alunos.length/40));
+    for(const k in s.meses){ if(!s.meses[k]) continue; if(s.freq) n++; if(s.reg){ const L=this.linhasRegistroMes(t,k).length; n+= L? Math.ceil(L/CONFIG.LINHAS_REGISTRO):0; } }
+    if(s.rel) for(const b of [1,2,3,4]) if(s.bims[b] && (t.rel[b]||'').trim()) n+=Math.ceil(this.linhasRelatorio(t.rel[b]).length/CONFIG.LINHAS_RELATORIO);
+    return n;
+  },
+  pgCapa(t){
+    const esc2 = s => esc(s||'');
+    return `<div class="pg capa"><div class="faixa f1"></div><div class="faixa f2"></div>
+      <img class="marca" src="${BRASAO}" alt="">
+      <div class="topo-capa"><img src="${BRASAO}" alt=""><div>PREFEITURA MUNICIPAL DE VISEU<br>Secretaria Municipal de Educação<br>Departamento de Ensino da Educação Básica<br>Coordenação da Educação Infantil</div></div>
+      <h1>DIÁRIO DE CLASSE</h1><h2>ETAPA: EDUCAÇÃO INFANTIL</h2>
+      <div class="cx" style="margin-top:19mm"><div class="rot">Nome da Escola e INEP</div><div class="val">${esc2(t.escola)}${t.inep?' – INEP '+esc2(t.inep):''}</div></div>
+      <div class="cx s" style="margin-top:9.5mm"><div class="rot">Professor (a)</div><div class="val">${esc2(t.professor)}</div></div>
+      <div class="cx s" style="margin-top:10.5mm"><div class="rot">Diretor(a)</div><div class="val">${esc2(t.diretor)}</div></div>
+      <div class="quatro"><div>ANO LETIVO<span>${t.ano}</span></div><div>GRUPO<span>${esc2(t.grupo)}</span></div><div>TURMA<span>${esc2(t.turma)}</span></div><div>TURNO<span>${esc2(t.turno)}</span></div></div>
+      <div class="rodape">Viseu - Pará – Brasil</div></div>`;
+  },
+  pgLista(t){
+    const al=Regras.ordenados(t), out=[];
+    for(let p=0; p<Math.max(1,Math.ceil(al.length/40)); p++){
+      const parte = al.slice(p*40, p*40+40), n=Math.max(30, parte.length), alt = Math.min(7, 214/n);
+      let rows=''; for(let i=0;i<n;i++){ const a=parte[i]; rows+=`<tr style="height:${alt}mm"><td class="o">${pad(p*40+i+1)}</td><td class="n">${a?esc(a.nome)+(a.sit?` <small>(${SIT[a.sit]})</small>`:''):''}</td><td class="d">${a&&a.nasc?fmtBR(a.nasc):'/&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;/'}</td></tr>`; }
+      out.push(`<div class="pg" style="padding-top:20mm">
+        <div class="cab-etapa"><div class="l1">ETAPA: &nbsp;<b>EDUCAÇÃO INFANTIL</b></div><div class="l2">GRUPO: <u>${esc(t.grupo)}</u> &nbsp;&nbsp;&nbsp; TURMA <u>${esc(t.turma)}</u> &nbsp;&nbsp;&nbsp; ANO LETIVO <u>${t.ano}</u></div></div>
+        <table class="tl" style="margin-top:4mm"><thead><tr><th style="width:15%">Ord.</th><th style="width:49%">NOME DOS ALUNOS</th><th>DATA DO NASCIMENTO</th></tr></thead><tbody>${rows}</tbody></table>
+        <div class="obs-box">OBSERVAÇÃO:<div class="ln" style="display:inline-block;width:150mm;vertical-align:bottom">${p===0?esc(t.obsLista).split('\n')[0]||'':''}</div><div class="ln">${p===0?esc((t.obsLista||'').split('\n').slice(1).join(' ')):''}</div><div class="ln"></div></div></div>`);
+    }
+    return out.join('');
+  },
+  pgFreq(t, a, m){
+    const n=diasNoMes(a,m), al=Regras.ordenados(t), k=ds(a,m,1).slice(0,7), au=Regras.aulasMes(t,a,m);
+    const linhas=Math.max(30, al.length), alt=Math.min(6.15, 185/linhas);
+    let th=''; for(let i=1;i<=31;i++) th+=`<th style="width:4.55mm">${pad(i)}</th>`;
+    let rows=''; for(let r=0;r<linhas;r++){
+      const x=al[r]; let tds=''; let P='',F='';
+      for(let i=1;i<=31;i++){
+        if(i>n){ tds+='<td class="nl"></td>'; continue; }
+        const d=ds(a,m,i); if(!Regras.letivo(t,d)){ tds+='<td class="nl"></td>'; continue; }
+        const v = x ? (t.freq[d]?.[x.id]||'') : ''; tds+=`<td class="${v}">${v}</td>`;
+      }
+      if(x){ const c=Regras.contMes(t,x,a,m); if(c.p||c.f){P=c.p;F=c.f;} }
+      rows+=`<tr style="height:${alt}mm"><td class="o">${pad(r+1)}</td>${tds}<td>${P}</td><td>${F}</td></tr>`;
+    }
+    const ult = Regras.diasLetivosMes(t,a,m).pop(), obs=(t.obsMes[k]||'').split('\n');
+    return `<div class="pg" style="padding-top:18mm">
+      <table class="tf"><thead>
+        <tr><th colspan="17" class="tit" style="border-bottom:0">FREQUÊNCIA DOS ALUNOS</th><th colspan="15" rowspan="2" class="tit">Professor preencha sua caderneta, pois<br>respalda o trabalho pedagógico realizado.</th><th rowspan="3" style="width:7.5mm"><div class="vert">Presenças</div></th><th rowspan="3" style="width:7.5mm"><div class="vert">Faltas</div></th></tr>
+        <tr><th colspan="17" class="tit" style="border-top:0;text-align:left;padding-left:20mm">Mês: <span style="display:inline-block;min-width:45mm;border-bottom:.25mm solid #333;color:#000">${MESES[m-1]} / ${a}</span></th></tr>
+        <tr><th class="diag" style="width:7.5mm"><span class="a">Dias</span><span class="b">Nº</span></th>${th}</tr>
+      </thead><tbody>${rows}</tbody></table>
+      <div class="box-data">DATA: <u>${ult?fmtBR(ult):''}</u><br><span style="display:inline-block;margin:3mm 0 0 7mm">AULAS DADAS: <u style="min-width:40mm">${au.dadas||''}</u> &nbsp; AULAS PREVISTAS: <u style="min-width:45mm">${au.previstas}</u></span></div>
+      <div class="obs-box" style="margin-top:4mm">OBSERVAÇÃO:<div class="ln" style="display:inline-block;width:150mm;vertical-align:bottom">${esc(obs[0]||'')}</div><div class="ln">${esc(obs.slice(1).join(' '))}</div><div class="ln"></div></div></div>`;
+  },
+  pgsRegistro(t, a, m){
+    const L=this.linhasRegistroMes(t, ds(a,m,1).slice(0,7)), N=CONFIG.LINHAS_REGISTRO, out=[];
+    for(let p=0;p<L.length;p+=N){
+      const parte=L.slice(p,p+N); let rows='';
+      for(let i=0;i<N;i++){ const l=parte[i]; rows+=`<tr><td class="d">${l?l.dia:''}</td><td class="t">${l?esc(l.t):''}</td></tr>`; }
+      out.push(`<div class="pg" style="padding-top:13mm"><div class="mes-cab">${MESES[m-1]} de ${a}${L.length>N?` · folha ${p/N+1}/${Math.ceil(L.length/N)}`:''}</div>
+        <table class="tr"><thead><tr><th style="width:9.5mm">DIA</th><th>REGISTRO DAS EXPERIÊNCIAS VIVENCIADAS PELAS CRIANÇAS</th></tr></thead><tbody>${rows}</tbody></table>
+        <div class="assin"><div>Assinatura do Coordenador Pedagógico</div><div>Assinatura do Professor</div></div></div>`);
+    }
+    return out.join('');
+  },
+  pgsRelatorio(t, b){
+    const L=this.linhasRelatorio(t.rel[b]||''), N=CONFIG.LINHAS_RELATORIO, out=[];
+    for(let p=0;p<L.length;p+=N){
+      let rows=''; for(let i=0;i<N;i++) rows+=`<tr><td colspan="2">${esc(L[p+i]||'')}</td></tr>`;
+      out.push(`<div class="pg" style="padding-top:12mm"><table class="trel"><thead><tr><th>RELATÓRIO DA TURMA</th><th><u>${b}º</u>BIMESTRE</th></tr></thead><tbody>${rows}</tbody></table></div>`);
+    }
+    return out.join('');
+  },
+  montar(t,s){
+    let h=''; if(s.capa) h+=this.pgCapa(t); if(s.lista) h+=this.pgLista(t);
+    for(const [a,m] of Regras.mesesLetivos(t)){ const k=ds(a,m,1).slice(0,7); if(!s.meses[k]) continue; if(s.freq) h+=this.pgFreq(t,a,m); if(s.reg) h+=this.pgsRegistro(t,a,m); }
+    if(s.rel) for(const b of [1,2,3,4]) if(s.bims[b] && (t.rel[b]||'').trim()) h+=this.pgsRelatorio(t,b);
+    return h;
+  },
+  imprimir(){ const t=DB.t; $('#impressao').innerHTML=this.montar(t, App.selImp); setTimeout(()=>window.print(), 300); }
+};
+
+/* ---------------- turma de demonstração (nomes fictícios) ---------------- */
+const Demo = {
+  diaInicial:null,
+  gerar(){
+    const ano=2026, t=novaTurma({codigo:'DEMO', modo:'demo', escola:'E.M.E.I. ESCOLA DE DEMONSTRAÇÃO', inep:'15000000', professor:'PROFESSORA DE TESTE', diretor:'DIRETOR DE TESTE', ano, grupo:'Pré II (CP V)', turma:'A', turno:'Manhã'});
+    const nomes=['ALICE SOUZA DA SILVA','ARTHUR LIMA COSTA','BEATRIZ ALVES PEREIRA','BENÍCIO RODRIGUES SANTOS','CECÍLIA MORAES LOPES','DAVI FERREIRA GOMES','ELOÁ CARDOSO RIBEIRO','ENZO GABRIEL NUNES','GAEL BARBOSA MENDES','HELENA CASTRO VIEIRA','ISAAC MONTEIRO DIAS','JÚLIA ARAÚJO FREITAS','LÍVIA TEIXEIRA ROCHA','LORENZO PINTO MACHADO','MAITÊ CORREIA BATISTA','MIGUEL SANTANA REIS','PIETRO CAMPOS MOURA','SOPHIA NASCIMENTO CRUZ','THEO OLIVEIRA PRADO','VALENTINA CUNHA BRITO'];
+    let s=7; const rnd=()=>{ s=(s*16807)%2147483647; return s/2147483647; };
+    t.alunos=nomes.map((n,i)=>({id:'d'+i, ord:i+1, nome:n, nasc:`2020-${pad(1+Math.floor(rnd()*12))}-${pad(1+Math.floor(rnd()*27))}`, sit:'', sitData:'', entrada:''}));
+    t.alunos[12].sit='T'; t.alunos[12].sitData='2026-08-10';
+    t.cal.naoLetivos={'2026-07-13':'Recesso escolar','2026-07-14':'Recesso escolar','2026-07-15':'Recesso escolar','2026-07-16':'Recesso escolar','2026-07-17':'Recesso escolar','2026-07-20':'Recesso escolar','2026-07-21':'Recesso escolar','2026-07-22':'Recesso escolar','2026-07-23':'Recesso escolar','2026-07-24':'Recesso escolar'};
+    const fim='2026-11-27'; let d=t.cal.inicio;
+    while(d<=fim){ if(Regras.letivo(t,d)){ t.freq[d]={}; t.alunos.forEach((a,i)=>{ if(!Regras.ativo(a,d)) return; const lim = i===6? .5 : i===15? .3 : .09; t.freq[d][a.id]= rnd()<lim?'A':'P'; }); } d=somaDias(d,1); }
+    const exp=['Roda de conversa sobre o fim de semana; as crianças contaram o que fizeram com a família e desenharam o momento preferido.','Contação da história "O sapo e a chuva" com fantoches. As crianças recontaram a história e criaram um final diferente em grupo.','Brincadeira de circuito no pátio (pular, rastejar, equilibrar). Observei avanço no equilíbrio de várias crianças.','Pintura com tinta guache e esponjas, explorando cores primárias e as misturas que surgiram.','Contagem dos colegas presentes na chamada, com registro do número no quadro e comparação entre meninos e meninas.','Exploração de elementos da natureza no quintal da escola: folhas, sementes e pedras, classificadas por tamanho e cor.','Cantigas de roda tradicionais; as crianças propuseram gestos novos para cada música.','Modelagem com massinha: construção de animais da região e conversa sobre onde vivem.'];
+    Object.keys(t.freq).forEach((d,i)=>{ if(rnd()<.85) t.reg[d]=exp[i%exp.length]+(rnd()<.4?' As crianças demonstraram muito interesse e participação, inclusive as mais tímidas, que se expressaram com mais segurança durante a atividade.':''); });
+    t.rel[1]='Neste bimestre a turma viveu o período de acolhimento e adaptação. As crianças construíram vínculos com os colegas e com a professora, conheceram a rotina e os espaços da escola.\n\nNas interações, observamos avanços na comunicação oral: muitas já relatam acontecimentos do cotidiano e expressam desejos e sentimentos. Nas brincadeiras de faz de conta, aparecem as primeiras combinações de regras feitas pelo próprio grupo.\n\nAlgumas crianças ainda precisam de apoio para lidar com conflitos e esperar a sua vez; seguiremos trabalhando com rodas de conversa e jogos cooperativos.';
+    t.rel[2]='A turma ampliou o repertório de histórias e cantigas, recontando narrativas com sequência de fatos e criando rimas. Nas atividades de contagem, a maioria relaciona números às quantidades até 10.';
+    t.sync.pend=false;
+    this.diaInicial='2026-11-27';
+    return t;
+  }
+};
+
+/* ---------------- modal / toast ---------------- */
+function modal(html){ fecharModal(); const f=document.createElement('div'); f.className='fundo-modal'; f.id='fundoModal'; f.innerHTML=`<div class="modal">${html}</div>`; f.onclick=e=>{ if(e.target===f) fecharModal(); }; document.body.appendChild(f); setTimeout(()=>f.querySelector('input')?.focus(),50); }
+function fecharModal(){ $('#fundoModal')?.remove(); }
+let toastT; function toast(m){ let el=$('#toast'); if(!el){ el=document.createElement('div'); el.id='toast'; el.className='toast'; document.body.appendChild(el); } el.textContent=m; el.style.display='block'; clearTimeout(toastT); toastT=setTimeout(()=>el.style.display='none', 3500); }
+
+/* ---------------- service worker (offline + atualização) ---------------- */
+if('serviceWorker' in navigator && location.protocol==='https:'){
+  navigator.serviceWorker.register('sw.js').then(reg=>{
+    const avisar = w => { const b=document.createElement('div'); b.className='faixa-atual'; b.innerHTML='Nova versão do diário disponível <button class="btn peq pri">Atualizar</button>'; b.querySelector('button').onclick=()=>w.postMessage('ativar'); document.body.appendChild(b); };
+    if(reg.waiting && navigator.serviceWorker.controller) avisar(reg.waiting);
+    reg.addEventListener('updatefound', ()=>{ const w=reg.installing; w.addEventListener('statechange', ()=>{ if(w.state==='installed' && navigator.serviceWorker.controller) avisar(w); }); });
+    let rec=false; navigator.serviceWorker.addEventListener('controllerchange', ()=>{ if(rec) return; rec=true; location.reload(); });
+  }).catch(e=>console.warn('SW', e));
+}
+
+App.iniciar();
+</script>
+</body>
+</html>
