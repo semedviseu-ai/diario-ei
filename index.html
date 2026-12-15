@@ -264,7 +264,7 @@ details.reg .r{font-size:13px;padding:6px 0;border-bottom:1px dashed var(--linha
    do Monitoramento quando há internet.
    ===================================================================== */
 const CONFIG = {
-  VERSAO: '1.6.0',
+  VERSAO: '1.7.1',
   // URL /exec da central (Apps Script). Vazio = central ainda não ligada (modo teste).
   URL_CENTRAL: 'https://script.google.com/macros/s/AKfycbwWKGQA3d97Cjx8nGysDag8VgatVOI5wv9RW7K3mxKoeiEboEWoJEZEMzocmrs3el6V/exec',
   GRUPOS: ['Berçário','Creche I (CBP I)','Creche II (CBP II)','Creche III (CBP III)','Pré I (CP IV)','Pré II (CP V)'],
@@ -408,7 +408,7 @@ const Entradas = {
     if(t.obsLista) o['x|lista']=t.obsLista;
     for(const d in t.cal.naoLetivos) if(t.cal.naoLetivos[d]) o['n|'+d]=t.cal.naoLetivos[d];
     for(const d in t.cal.extras) if(t.cal.extras[d]) o['e|'+d]='1';
-    for(const a of t.alunos){ if(a.nasc) o[`a|${a.id}|nasc`]=a.nasc; if(a.entrada) o[`a|${a.id}|entrada`]=a.entrada; if(a.sitManual && a.sitData) o[`a|${a.id}|sitData`]=a.sitData; }
+    for(const a of t.alunos){ if(a.nasc) o[`a|${a.id}|nasc`]=a.nasc; if(a.entrada) o[`a|${a.id}|entrada`]=a.entrada; if(a.sitManual && a.sitData && !a.sitProf) o[`a|${a.id}|sitData`]=a.sitData; if(a.sitProf && a.sit && a.sitData) o[`s|${a.id}`]=a.sit+'|'+a.sitData; }
     for(const c of ['inep','diretor','professor']) if(t[c]) o['h|'+c]=t[c];
     return o;
   },
@@ -430,6 +430,7 @@ const Entradas = {
       case 'x': t.obsLista=v; break;
       case 'n': if(v) t.cal.naoLetivos[p[1]]=v; else delete t.cal.naoLetivos[p[1]]; break;
       case 'e': if(v) t.cal.extras[p[1]]=true; else delete t.cal.extras[p[1]]; break;
+      case 's': { const a=t.alunos.find(x=>x.id===p[1]); if(a){ if(v){ const [sv,dv]=v.split('|'); a.sit=sv; a.sitData=dv; a.sitProf=true; } else if(a.sitProf){ a.sit=''; a.sitData=''; a.sitProf=false; } } break; }
       case 'a': { const a=t.alunos.find(x=>x.id===p[1]); if(a){ a[p[2]]=v; if(p[2]==='sitData') a.sitManual=!!v; } break; }
       case 'h': t[p[1]]=v; break;
     }
@@ -506,7 +507,7 @@ const Sync = {
         if(!r || !r.ok){ t.sync.erro = r ? r.erro : 'sem resposta da central'; falhas.push(`${t.grupo} ${t.turma}: ${t.sync.erro}`); return; }
         for(const k in env) if(t.ts[k]===env[k][1]) delete t.sujo[k];   // o que mudou de novo durante o envio vai na próxima
         const n = Entradas.aplicar(t, r.entries);
-        t.sync.seq = r.seq || t.sync.seq || 0; t.sync.gestorBims = r.gestorBims || [];
+        t.sync.seq = r.seq || t.sync.seq || 0; t.sync.gestorBims = r.gestorBims || []; t.sync.gestorSit = r.gestorSit || [];
         t.sync.ultima = new Date().toISOString(); t.sync.erro = null;
         if(itens[i].completo){ this.aplicarRede(t, r); if(Array.isArray(r.alunos)) this.mesclarAlunos(t, r.alunos); this.completos.add(t.codigo); }
         if((n || itens[i].completo) && t===DB.t) mudouAtual=true;
@@ -527,8 +528,10 @@ const Sync = {
     for(const n of lista){
       const a = t.alunos.find(x=>x.id===n.id);
       let sitData = n.sit ? (n.sitData || (n.sitBim && t.bim[n.sitBim-1] ? t.bim[n.sitBim-1].ini : '')) : '';
-      if(a && n.sit && a.sit===n.sit && a.sitManual && a.sitData) sitData = a.sitData;   // data exata que o professor informou
+      if(a && n.sit && a.sit===n.sit && (a.sitManual||a.sitProf) && a.sitData) sitData = a.sitData;   // data exata que o professor informou
       const dados = {ord:n.ord, nome:n.nome, sit:n.sit||'', sitData, central:true};
+      if(a && a.sitProf && a.sit && !n.sit){ dados.sit=a.sit; dados.sitData=a.sitData; }   // ainda não chegou à central
+      if(a && a.sitProf && n.sit && n.sit!==a.sit) dados.sitProf=false;   // o gestor lançou outra situação: vale a do gestor
       if(a) Object.assign(a, dados);
       else t.alunos.push(Object.assign({id:n.id, nasc:'', entrada:''}, dados));
     }
@@ -546,7 +549,7 @@ const Sync = {
     Entradas.aplicar(t, j.entries||{});
     Entradas.registrar(t, 1);   // dados que vieram da central sem entrada própria (ex.: professor) não sobrescrevem nada
     t.sujo = {};
-    t.sync.seq = j.seq||0; t.sync.gestorBims = j.gestorBims||[]; t.sync.pend=false;
+    t.sync.seq = j.seq||0; t.sync.gestorBims = j.gestorBims||[]; t.sync.gestorSit = j.gestorSit||[]; t.sync.pend=false;
     this.completos.add(codigo);
     return t;
   }
@@ -844,14 +847,14 @@ const App = {
 
   modalAluno(id){
     const t=DB.t, x = id? t.alunos.find(a=>a.id===id) : {nome:'',nasc:'',sit:'',sitData:'',entrada:''};
-    const bloq = t.modo==='central';
+    const bloq = t.modo==='central', sitGestor = bloq && !!x.sit && !x.sitProf;
     modal(`<h2>${id?'Editar criança':'Adicionar criança'}</h2>
-      ${bloq?'<div class="aviso info">Nome e situação vêm do monitoramento (só o gestor altera). Aqui você completa a data de nascimento e, se souber, a data exata da transferência ou desistência.</div>':''}
+      ${bloq?`<div class="aviso info">O nome vem do monitoramento (só o gestor altera). Se a criança sair da turma, informe aqui a situação e a data: ela vai para o monitoramento; se o gestor já tiver lançado outra, vale a do gestor.</div>`:''}${(t.sync.gestorSit||[]).includes(x.id)?'<div class="aviso">O gestor lançou outra situação para este estudante no monitoramento. Vale a do gestor.</div>':''}
       <label class="campo"><span>Nome completo</span><input type="text" id="mNome" value="${esc(x.nome)}" ${bloq?'disabled':''}></label>
       <div class="grade2"><label class="campo"><span>Data de nascimento</span><input type="date" id="mNasc" value="${x.nasc||''}"></label>
       <label class="campo"><span>Entrada na turma</span><input type="date" id="mEnt" value="${x.entrada||''}"></label></div>
-      <div class="grade2"><label class="campo"><span>Situação</span><select id="mSit" ${bloq?'disabled':''}><option value="">Frequentando</option>${Object.entries(SIT).map(([k,v])=>`<option value="${k}" ${x.sit===k?'selected':''}>${v}</option>`).join('')}</select></label>
-      <label class="campo"><span>Desde</span><input type="date" id="mSitData" value="${x.sitData||''}"></label></div>
+      <div class="grade2"><label class="campo"><span>Situação</span><select id="mSit" ${sitGestor?'disabled':''}><option value="">R – Regular (frequente)</option>${Object.entries(SIT).map(([k,v])=>`<option value="${k}" ${x.sit===k?'selected':''}>${v}</option>`).join('')}</select></label>
+      <label class="campo"><span>Data</span><input type="date" id="mSitData" value="${x.sitData||''}"></label></div>
       <div class="linha" style="margin-top:6px">${id && t.modo!=='central'?`<button class="btn perigo" onclick="App.remAluno('${id}')">Excluir</button>`:''}<span class="esp"></span><button class="btn" onclick="fecharModal()">Cancelar</button><button class="btn pri" onclick="App.salvarAluno('${id||''}')">Salvar</button></div>`);
   },
   salvarAluno(id){
@@ -859,7 +862,10 @@ const App = {
     const sit=$('#mSit').value, sitData=$('#mSitData').value;
     if(sit && !sitData){ toast('Informe a data da situação.'); return; }
     const dados={nome, nasc:$('#mNasc').value, entrada:$('#mEnt').value, sit, sitData: sit?sitData:''};
-    if(id && t.modo==='central'){ const a0=t.alunos.find(a=>a.id===id); if(a0 && sit && sitData!==a0.sitData) dados.sitManual=true; }
+    if(id && t.modo==='central'){ const a0=t.alunos.find(a=>a.id===id);
+      if(a0 && a0.sit && !a0.sitProf){ dados.sit=a0.sit; if(sitData!==a0.sitData) dados.sitManual=true; }   // situação do gestor: só a data exata
+      else { dados.sitProf = !!sit; if(!sit) dados.sitData=''; }
+      delete dados.nome; }
     if(id) Object.assign(t.alunos.find(a=>a.id===id), dados);
     else { t.alunos.push(Object.assign({id:uid(), ord: Math.max(0,...t.alunos.map(a=>a.ord))+1}, dados)); }
     if(sit) for(const d in t.freq){ if(d>=sitData && t.freq[d][id]) delete t.freq[d][id]; }
