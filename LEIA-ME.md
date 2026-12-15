@@ -82,6 +82,7 @@ Na aba DIARIO_EI, mude `ativo` para **NÃO** e rode de novo o menu "gerar códig
 * O GitHub guarda **apenas o programa**, nunca dados de crianças.
 
 - 1.8.0: abre também as turmas do Diário do 4º e 5º ano no mesmo aparelho.
+- 1.9.0: envio automático mais espaçado (cerca de 10 min, e 1 a 2 min depois de mexer), para a central aguentar a rede toda (central v2.26, com fila).
 - 1.7.1: o professor informa a situação da criança (T, D ou F; R = regular) com a data; vai para o monitoramento (vale a do gestor).
 - 1.6.0: brasão em vetor sem fundo branco (ícones, topo e capa impressa); acesso às turmas do Ciclo no mesmo aparelho.
 - 1.5.0: chamada com P, A e AJ (ausência justificada, conta como presença).

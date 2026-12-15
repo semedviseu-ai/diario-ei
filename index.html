@@ -264,7 +264,7 @@ details.reg .r{font-size:13px;padding:6px 0;border-bottom:1px dashed var(--linha
    do Monitoramento quando há internet.
    ===================================================================== */
 const CONFIG = {
-  VERSAO: '1.8.0',
+  VERSAO: '1.9.0',
   // URL /exec da central (Apps Script). Vazio = central ainda não ligada (modo teste).
   URL_CENTRAL: 'https://script.google.com/macros/s/AKfycbwWKGQA3d97Cjx8nGysDag8VgatVOI5wv9RW7K3mxKoeiEboEWoJEZEMzocmrs3el6V/exec',
   GRUPOS: ['Berçário','Creche I (CBP I)','Creche II (CBP II)','Creche III (CBP III)','Pré I (CP IV)','Pré II (CP V)'],
@@ -492,10 +492,10 @@ const Sync = {
     return n || completo;
   },
   // envio automático: espera o professor parar de mexer (~1 min) e espalha os horários entre aparelhos
-  agendar(){ clearTimeout(this.tAg); this.tAg = setTimeout(()=>this.enviar(), 60000 + Math.random()*20000); },
-  ciclo(){ clearTimeout(this.tCi); this.tCi = setTimeout(()=>{ if(document.visibilityState==='visible') this.enviar(); this.ciclo(); }, 180000 + Math.random()*60000); },
+  agendar(){ clearTimeout(this.tAg); this.tAg = setTimeout(()=>this.enviar(), 90000 + Math.random()*60000); },
+  ciclo(){ clearTimeout(this.tCi); this.tCi = setTimeout(()=>{ if(document.visibilityState==='visible') this.enviar(); this.ciclo(); }, 600000 + Math.random()*300000); },
   async enviar(manual){
-    if(this.rodando) return;
+    if(this.rodando) return; this.tUlt=Date.now();
     const lista = Object.values(DB.estado.turmas).filter(t=>t.modo==='central');
     const t0 = DB.t;
     if(!lista.length || !CONFIG.URL_CENTRAL){ if(manual) toast(t0 && t0.modo==='demo'?'Turma de demonstração: nada é enviado.':'Esta turma fica só neste aparelho. Faça backups com frequência.'); return; }
@@ -586,7 +586,7 @@ const App = {
     Sync.ciclo();
     // ao voltar para o app busca novidades; ao sair dele, envia o que estiver pendente
     document.addEventListener('visibilitychange', ()=>{ const pend = Object.values(DB.estado.turmas).some(t=>Entradas.pendentes(t));
-      if(document.visibilityState==='visible' || pend) Sync.enviar(); });
+      if(pend || (document.visibilityState==='visible' && Date.now()-(Sync.tUlt||0) > 180000)) Sync.enviar(); });
     setTimeout(()=>Sync.enviar(), 1000 + Math.random()*14000);
   },
   irPara(r, sub){ this.rota=r; this.subTurma=sub||null; if(location.hash!=='#'+r) history.replaceState(null,'','#'+r); this.render(); window.scrollTo(0,0); },
