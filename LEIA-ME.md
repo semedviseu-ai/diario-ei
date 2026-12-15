@@ -81,4 +81,5 @@ Na aba DIARIO_EI, mude `ativo` para **NÃO** e rode de novo o menu "gerar códig
 * Na central (Drive da SEMED), depois de sincronizar.
 * O GitHub guarda **apenas o programa**, nunca dados de crianças.
 
+- 1.6.0: brasão em vetor sem fundo branco (ícones, topo e capa impressa); acesso às turmas do Ciclo no mesmo aparelho.
 - 1.5.0: chamada com P, A e AJ (ausência justificada, conta como presença).
