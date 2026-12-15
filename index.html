@@ -220,6 +220,9 @@ details.reg .r{font-size:13px;padding:6px 0;border-bottom:1px dashed var(--linha
 .trel th u{display:block;margin:0 auto 1mm;width:45mm;text-decoration:none;border-bottom:.25mm solid #333;color:#000;font-size:12pt}
 .trel td{height:5.3mm;font-size:10.6pt;line-height:5mm;padding:0 2mm;white-space:nowrap;overflow:hidden;border-left:.2mm solid #7f8f7f;border-right:.2mm solid #7f8f7f}
 .mes-cab{font-size:10pt;color:var(--verde-esc);font-weight:bold;margin:0 0 1.5mm}
+.tr td.mes{background:var(--verde-cl);color:var(--verde-esc);font-weight:bold;font-size:10pt;text-align:center;letter-spacing:.5px}
+.pg.pgimg{padding:0}
+.pg.pgimg img{width:210mm;height:297mm;display:block}
 
 @media print{
   @page{size:A4 portrait;margin:0}
@@ -257,7 +260,7 @@ details.reg .r{font-size:13px;padding:6px 0;border-bottom:1px dashed var(--linha
    do Monitoramento quando há internet.
    ===================================================================== */
 const CONFIG = {
-  VERSAO: '1.3.0',
+  VERSAO: '1.4.0',
   // URL /exec da central (Apps Script). Vazio = central ainda não ligada (modo teste).
   URL_CENTRAL: 'https://script.google.com/macros/s/AKfycbwWKGQA3d97Cjx8nGysDag8VgatVOI5wv9RW7K3mxKoeiEboEWoJEZEMzocmrs3el6V/exec',
   GRUPOS: ['Berçário','Creche I (CBP I)','Creche II (CBP II)','Creche III (CBP III)','Pré I (CP IV)','Pré II (CP V)'],
@@ -740,22 +743,22 @@ const App = {
 
   /* ---------- IMPRIMIR ---------- */
   vImp(t){
-    const meses=Regras.mesesLetivos(t); if(this.selImp && this.selImp.codigo!==t.codigo) this.selImp=null; this.selImp = this.selImp || {codigo:t.codigo, capa:true, lista:true, freq:true, reg:true, rel:true, meses:{}, bims:{1:true,2:true,3:true,4:true}, inst:false};
+    const meses=Regras.mesesLetivos(t); if(this.selImp && this.selImp.codigo!==t.codigo) this.selImp=null; this.selImp = this.selImp || {codigo:t.codigo, capa:true, inst:true, lista:true, freq:true, reg:true, rel:true, meses:{}, bims:{1:true,2:true,3:true,4:true}};
     const s=this.selImp; meses.forEach(([a,m])=>{ const k=ds(a,m,1).slice(0,7); if(s.meses[k]===undefined) s.meses[k]= Regras.aulasMes(t,a,m).dadas>0 || !!Object.keys(t.reg).find(d=>d.startsWith(k)); });
     const pags = Print.contar(t, s);
     let h = `<div class="card"><h2>Imprimir o diário</h2><p class="sub" style="margin-top:-6px">Mesmo layout do diário oficial da rede, em A4 retrato, só com as páginas que você precisar.</p>
       <div class="contador-papel"><b>${pags}</b><div><b style="font-size:15px">folha${pags>1?'s':''} A4</b><br><small class="sub">o diário em branco tem 45 folhas</small></div></div>`;
     const ck=(k,tit,sub)=>`<label class="check"><input type="checkbox" ${s[k]?'checked':''} onchange="App.selImp.${k}=this.checked;App.render()"><span class="esp">${tit}<small>${sub}</small></span></label>`;
     h += ck('capa','Capa','Escola, professor(a), diretor(a), ano, grupo, turma e turno');
+    h += ck('inst','Textos do diário','Hino de Viseu, apresentação, orientações, especificidades e objetivos de aprendizagem (9 páginas, iguais ao diário oficial)');
     h += ck('lista','Lista das crianças','Nome e data de nascimento');
     h += ck('freq','Frequência dos alunos','Uma folha por mês, com totais calculados');
-    h += ck('reg','Registro das experiências','Só as linhas usadas, com assinaturas em cada folha');
+    h += ck('reg','Registro das experiências','Ocupa só o que foi escrito: os meses seguem um depois do outro, com assinaturas em cada folha');
     if(s.freq||s.reg) h += `<div class="meses-ck">${meses.map(([a,m])=>{const k=ds(a,m,1).slice(0,7);return `<label><input type="checkbox" ${s.meses[k]?'checked':''} onchange="App.selImp.meses['${k}']=this.checked;App.render()">${MESES[m-1].slice(0,3)}</label>`;}).join('')}</div>`;
     h += ck('rel','Relatório da turma','Por bimestre');
     if(s.rel) h += `<div class="meses-ck">${[1,2,3,4].map(i=>`<label><input type="checkbox" ${s.bims[i]?'checked':''} onchange="App.selImp.bims[${i}]=this.checked;App.render()">${i}º bim.</label>`).join('')}</div>`;
     h += `<button class="btn pri bloco" style="margin-top:14px" onclick="Print.imprimir()" ${pags?'':'disabled'}>Imprimir / salvar em PDF</button>
       <p class="sub" style="font-size:12px;margin:8px 0 0">Na janela de impressão, escolha papel A4, margens "Nenhuma" e ative "Gráficos de fundo" para as cores saírem.</p></div>`;
-    h += `<div class="aviso info">As páginas institucionais (hino, apresentação, orientações e objetivos de aprendizagem) não mudam de um ano para o outro: podem ser impressas uma vez por escola, a partir do modelo original.</div>`;
     return h;
   },
 
@@ -910,8 +913,9 @@ const Print = {
   },
   linhasRelatorio(txt){ return this.quebrar(txt, this.larguraRelatorio(), this.fonteRelatorio); },
   contar(t,s){
-    let n=0; if(s.capa)n++; if(s.lista) n+=Math.max(1,Math.ceil(t.alunos.length/40));
-    for(const k in s.meses){ if(!s.meses[k]) continue; if(s.freq) n++; if(s.reg){ const L=this.linhasRegistroMes(t,k).length; n+= L? Math.ceil(L/CONFIG.LINHAS_REGISTRO):0; } }
+    let n=0; if(s.capa)n++; if(s.inst) n+=this.PAGINAS_FIXAS.length; if(s.lista) n+=Math.max(1,Math.ceil(t.alunos.length/40));
+    for(const k in s.meses){ if(s.meses[k] && s.freq) n++; }
+    if(s.reg) n+=this.paginarRegistro(t,s).length;
     if(s.rel) for(const b of [1,2,3,4]) if(s.bims[b] && (t.rel[b]||'').trim()) n+=Math.ceil(this.linhasRelatorio(t.rel[b]).length/CONFIG.LINHAS_RELATORIO);
     return n;
   },
@@ -963,17 +967,33 @@ const Print = {
       <div class="box-data">DATA: <u>${ult?fmtBR(ult):''}</u><br><span style="display:inline-block;margin:3mm 0 0 7mm">AULAS DADAS: <u style="min-width:40mm">${au.dadas||''}</u> &nbsp; AULAS PREVISTAS: <u style="min-width:45mm">${au.previstas}</u></span></div>
       <div class="obs-box" style="margin-top:4mm">OBSERVAÇÃO:<div class="ln" style="display:inline-block;width:150mm;vertical-align:bottom">${esc(obs[0]||'')}</div><div class="ln">${esc(obs.slice(1).join(' '))}</div><div class="ln"></div></div></div>`;
   },
-  pgsRegistro(t, a, m){
-    const L=this.linhasRegistroMes(t, ds(a,m,1).slice(0,7)), N=CONFIG.LINHAS_REGISTRO, out=[];
-    for(let p=0;p<L.length;p+=N){
-      const parte=L.slice(p,p+N); let rows='';
-      for(let i=0;i<N;i++){ const l=parte[i]; rows+=`<tr><td class="d">${l?l.dia:''}</td><td class="t">${l?esc(l.t):''}</td></tr>`; }
-      out.push(`<div class="pg" style="padding-top:13mm"><div class="mes-cab">${MESES[m-1]} de ${a}${L.length>N?` · folha ${p/N+1}/${Math.ceil(L.length/N)}`:''}</div>
-        <table class="tr"><thead><tr><th style="width:9.5mm">DIA</th><th>REGISTRO DAS EXPERIÊNCIAS VIVENCIADAS PELAS CRIANÇAS</th></tr></thead><tbody>${rows}</tbody></table>
-        <div class="assin"><div>Assinatura do Coordenador Pedagógico</div><div>Assinatura do Professor</div></div></div>`);
+  /* Registro das experiências: as linhas correm de um mês para o outro, só ocupando o que o professor escreveu */
+  paginarRegistro(t, s){
+    const L=[];
+    for(const [a,m] of Regras.mesesLetivos(t)){
+      const k=ds(a,m,1).slice(0,7); if(!s.meses[k]) continue;
+      const ls=this.linhasRegistroMes(t,k); if(!ls.length) continue;
+      L.push({mes:`${MESES[m-1].toUpperCase()} DE ${a}`}); ls.forEach(l=>L.push(l));
     }
-    return out.join('');
+    const N=CONFIG.LINHAS_REGISTRO, pags=[]; let p=[];
+    for(let i=0;i<L.length;i++){
+      if(p.length===N || (L[i].mes && p.length>=N-1)){ pags.push(p); p=[]; }   // nome do mês nunca fica sozinho no fim da folha
+      p.push(L[i]);
+    }
+    if(p.length) pags.push(p);
+    return pags;
   },
+  pgsRegistro(t, s){
+    const pags=this.paginarRegistro(t,s);
+    return pags.map(p=>`<div class="pg" style="padding-top:13mm">
+        <table class="tr"><thead><tr><th style="width:9.5mm">DIA</th><th>REGISTRO DAS EXPERIÊNCIAS VIVENCIADAS PELAS CRIANÇAS</th></tr></thead><tbody>${
+          p.map(l=> l.mes ? `<tr><td colspan="2" class="mes">${l.mes}</td></tr>` : `<tr><td class="d">${l.dia}</td><td class="t">${esc(l.t)}</td></tr>`).join('')
+        }</tbody></table>
+        <div class="assin"><div>Assinatura do Coordenador Pedagógico</div><div>Assinatura do Professor</div></div></div>`).join('');
+  },
+  /* páginas fixas do diário oficial (hino, apresentação, orientações, especificidades, campos de experiência e objetivos) */
+  PAGINAS_FIXAS: ['p02','p03','p04','p05','p06','p07','p08','p09','p10'],
+  pgsFixas(){ return this.PAGINAS_FIXAS.map(p=>`<div class="pg pgimg"><img src="paginas/${p}.svg" alt=""></div>`).join(''); },
   pgsRelatorio(t, b){
     const L=this.linhasRelatorio(t.rel[b]||''), N=CONFIG.LINHAS_RELATORIO, out=[];
     for(let p=0;p<L.length;p+=N){
@@ -983,12 +1003,19 @@ const Print = {
     return out.join('');
   },
   montar(t,s){
-    let h=''; if(s.capa) h+=this.pgCapa(t); if(s.lista) h+=this.pgLista(t);
-    for(const [a,m] of Regras.mesesLetivos(t)){ const k=ds(a,m,1).slice(0,7); if(!s.meses[k]) continue; if(s.freq) h+=this.pgFreq(t,a,m); if(s.reg) h+=this.pgsRegistro(t,a,m); }
+    let h=''; if(s.capa) h+=this.pgCapa(t); if(s.inst) h+=this.pgsFixas(); if(s.lista) h+=this.pgLista(t);
+    if(s.freq) for(const [a,m] of Regras.mesesLetivos(t)){ const k=ds(a,m,1).slice(0,7); if(s.meses[k]) h+=this.pgFreq(t,a,m); }
+    if(s.reg) h+=this.pgsRegistro(t,s);
     if(s.rel) for(const b of [1,2,3,4]) if(s.bims[b] && (t.rel[b]||'').trim()) h+=this.pgsRelatorio(t,b);
     return h;
   },
-  imprimir(){ const t=DB.t; $('#impressao').innerHTML=this.montar(t, App.selImp); setTimeout(()=>window.print(), 300); }
+  async imprimir(){
+    const t=DB.t, box=$('#impressao'); box.innerHTML=this.montar(t, App.selImp);
+    const imgs=[...box.querySelectorAll('img')];
+    await Promise.all(imgs.map(im=>im.complete? null : new Promise(r=>{ im.onload=im.onerror=r; })));
+    if(imgs.some(im=>!im.naturalWidth)) toast('Algumas páginas fixas do diário não carregaram. Abra o app uma vez com internet e tente de novo.');
+    setTimeout(()=>window.print(), 300);
+  }
 };
 
 /* ---------------- turma de demonstração (nomes fictícios) ---------------- */
