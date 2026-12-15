@@ -96,6 +96,8 @@ nav.abas button.on svg{background:var(--verde-cl);border-radius:10px;padding:2px
 .pa button+button{border-left:1.5px solid var(--linha)}
 .pa button.p.on{background:var(--pres);color:#fff}
 .pa button.a.on{background:var(--aus);color:#fff}
+.pa button.j{font-size:14px}
+.pa button.j.on{background:#b7791f;color:#fff}
 .lista-cham li.inativo{opacity:.5}
 .cont{font-size:12px;color:var(--suave);text-align:right;margin-top:4px}
 .salvo{font-size:12px;color:var(--pres);font-weight:600}
@@ -110,6 +112,7 @@ table.grade thead .nome{z-index:3;background:var(--verde-cl)}
 table.grade td.nl,table.grade th.nl{background:#eef0ec;color:#aab}
 table.grade td.P{color:var(--pres);font-weight:800}
 table.grade td.A{color:#fff;background:var(--aus);font-weight:800}
+table.grade td.J{color:#fff;background:#b7791f;font-weight:800;font-size:10px}
 table.grade td.tot{font-weight:700;min-width:34px;background:#fafbf9}
 table.grade td.baixo{color:var(--aus)}
 .legenda{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--suave);margin-top:8px}
@@ -203,6 +206,7 @@ details.reg .r{font-size:13px;padding:6px 0;border-bottom:1px dashed var(--linha
 .tf tbody td.o{font-size:11.5pt;color:var(--verde-esc)}
 .tf td.nl{background:#d9dcd6}
 .tf td.A{color:#b00000}
+.tf td.J{color:#8a5a00;font-size:6pt;letter-spacing:-.2px}
 .tf .diag{position:relative;height:7mm;background:linear-gradient(to top right,transparent calc(50% - .15mm),#7f8f7f,transparent calc(50% + .15mm)) var(--verde-cl)}
 .tf .diag .a{position:absolute;right:.6mm;top:.2mm;font-size:7.5pt}
 .tf .diag .b{position:absolute;left:.6mm;bottom:.1mm;font-size:7.5pt}
@@ -260,7 +264,7 @@ details.reg .r{font-size:13px;padding:6px 0;border-bottom:1px dashed var(--linha
    do Monitoramento quando há internet.
    ===================================================================== */
 const CONFIG = {
-  VERSAO: '1.4.2',
+  VERSAO: '1.5.0',
   // URL /exec da central (Apps Script). Vazio = central ainda não ligada (modo teste).
   URL_CENTRAL: 'https://script.google.com/macros/s/AKfycbwWKGQA3d97Cjx8nGysDag8VgatVOI5wv9RW7K3mxKoeiEboEWoJEZEMzocmrs3el6V/exec',
   GRUPOS: ['Berçário','Creche I (CBP I)','Creche II (CBP II)','Creche III (CBP III)','Pré I (CP IV)','Pré II (CP V)'],
@@ -360,11 +364,11 @@ const Regras = {
   },
   chamadaFeita(t,d){ const f=t.freq[d]; return !!f && Object.keys(f).length>0; },
   contMes(t, al, a, m){
-    let p=0,f=0; for(const d of this.diasLetivosMes(t,a,m)){ const v=t.freq[d]?.[al.id]; if(v==='P')p++; else if(v==='A')f++; }
+    let p=0,f=0; for(const d of this.diasLetivosMes(t,a,m)){ const v=t.freq[d]?.[al.id]; if(v==='P'||v==='J')p++; else if(v==='A')f++; }
     return {p,f};
   },
   contPeriodo(t, al, ini, fim){
-    let p=0,f=0; for(const d in t.freq){ if(d<ini||d>fim||!this.letivo(t,d)) continue; const v=t.freq[d][al.id]; if(v==='P')p++; else if(v==='A')f++; }
+    let p=0,f=0; for(const d in t.freq){ if(d<ini||d>fim||!this.letivo(t,d)) continue; const v=t.freq[d][al.id]; if(v==='P'||v==='J')p++; else if(v==='A')f++; }
     return {p,f};
   },
   pct(c){ const tot=c.p+c.f; return tot? Math.round(c.p*1000/tot)/10 : null; },
@@ -640,7 +644,7 @@ const App = {
   /* ---------- DIA: chamada + registro ---------- */
   vDia(t){
     const d=this.dia, dt=parse(d), motivo=Regras.motivoNaoLetivo(t,d), al=Regras.ordenados(t);
-    const f=t.freq[d]||{}; let p=0,a=0; for(const k in f){ if(f[k]==='P')p++; else if(f[k]==='A')a++; }
+    const f=t.freq[d]||{}; let p=0,a=0,j=0; for(const k in f){ if(f[k]==='P')p++; else if(f[k]==='A')a++; else if(f[k]==='J')j++; }
     const ativos = al.filter(x=>Regras.ativo(x,d)).length;
     const gest = Regras.gestorNoDia(t,d);
     let html = `<div class="card">
@@ -656,7 +660,7 @@ const App = {
       html += `<div class="linha"><button class="btn" onclick="App.proximoLetivo(-1)">‹ Dia letivo anterior</button><span class="esp"></span><button class="btn" onclick="App.proximoLetivo(1)">Próximo dia letivo ›</button></div>`;
       return html;
     }
-    html += `<div class="resumo-dia"><div><b style="color:var(--pres)">${p}</b><small>Presentes</small></div><div><b style="color:var(--aus)">${a}</b><small>Ausentes</small></div><div><b>${ativos-p-a}</b><small>Sem marcar</small></div></div></div>`;
+    html += `<div class="resumo-dia"><div><b style="color:var(--pres)">${p}</b><small>Presentes</small></div><div><b style="color:var(--aus)">${a}</b><small>Ausentes</small></div><div><b style="color:#b7791f">${j}</b><small>Aus. justificadas</small></div><div><b>${ativos-p-a-j}</b><small>Sem marcar</small></div></div></div>`;
     if(gest) html += `<div class="aviso">A frequência do ${Regras.bimDe(t,d)}º bimestre foi lançada ou corrigida pelo gestor no monitoramento. Para o monitoramento valem os números do gestor; o que você marcar aqui continua no diário impresso.</div>`;
     html += `<div class="card"><div class="linha" style="margin-bottom:6px"><h2 style="margin:0">Chamada</h2><span class="esp"></span>
       <button class="btn peq" onclick="App.todosPresentes()">Todos presentes</button></div>`;
@@ -667,7 +671,7 @@ const App = {
       const fs = ok ? Regras.faltasSeguidas(t,x,d) : 0;
       return `<li class="${ok?'':'inativo'}"><span class="ord">${pad(x.ord)}</span><div class="nm"><b>${esc(x.nome)}</b>
         ${info?`<small>${info}</small>`: fs>=3?`<small style="color:var(--aus);font-weight:600">${fs} faltas seguidas</small>`:''}</div>
-        ${ok?`<div class="pa"><button class="p ${v==='P'?'on':''}" onclick="App.marcar('${x.id}','P')">P</button><button class="a ${v==='A'?'on':''}" onclick="App.marcar('${x.id}','A')">A</button></div>`:''}
+        ${ok?`<div class="pa"><button class="p ${v==='P'?'on':''}" title="Presente" onclick="App.marcar('${x.id}','P')">P</button><button class="a ${v==='A'?'on':''}" title="Ausente" onclick="App.marcar('${x.id}','A')">A</button><button class="j ${v==='J'?'on':''}" title="Ausência justificada (conta como presença)" onclick="App.marcar('${x.id}','J')">AJ</button></div>`:''}
       </li>`;}).join('')}</ul></div>`;
     const reg = t.reg[d]||'';
     html += `<div class="card"><h2>Registro das experiências vivenciadas</h2>
@@ -682,7 +686,7 @@ const App = {
   proximoLetivo(n){ const t=DB.t; let d=this.dia; for(let i=0;i<60;i++){ d=somaDias(d,n); if(d<t.cal.inicio||d>t.cal.fim) break; if(Regras.letivo(t,d)){ this.dia=d; break; } } this.render(); },
   tornarLetivo(d){ const t=DB.t; delete t.cal.naoLetivos[d]; t.cal.extras[d]=true; DB.mudou(); this.render(); },
   marcar(id, v){ const t=DB.t, d=this.dia; t.freq[d]=t.freq[d]||{}; if(t.freq[d][id]===v) delete t.freq[d][id]; else t.freq[d][id]=v; if(!Object.keys(t.freq[d]).length) delete t.freq[d]; DB.mudou(); this.render(); },
-  todosPresentes(){ const t=DB.t, d=this.dia; t.freq[d]=t.freq[d]||{}; for(const a of t.alunos) if(Regras.ativo(a,d) && !t.freq[d][a.id]) t.freq[d][a.id]='P'; DB.mudou(); this.render(); toast('Os que não estavam marcados ficaram presentes. Toque em "A" para quem faltou.'); },
+  todosPresentes(){ const t=DB.t, d=this.dia; t.freq[d]=t.freq[d]||{}; for(const a of t.alunos) if(Regras.ativo(a,d) && !t.freq[d][a.id]) t.freq[d][a.id]='P'; DB.mudou(); this.render(); toast('Os que não estavam marcados ficaram presentes. Toque em "A" para quem faltou ou "AJ" para ausência justificada.'); },
   salvarReg(v){
     const t=DB.t, d=this.dia; if(v.trim()) t.reg[d]=v; else delete t.reg[d];
     clearTimeout(this.timer); $('#salvoReg').textContent='';
@@ -709,11 +713,11 @@ const App = {
     al.forEach((x,ix)=>{
       h += `<tr><td class="nome" title="${esc(x.nome)}">${pad(x.ord)} ${esc(x.nome)}</td>`;
       for(let i=1;i<=n;i++){ const d=ds(a,m,i); if(!Regras.letivo(t,d)) { h+='<td class="nl"></td>'; continue; }
-        const v=t.freq[d]?.[x.id]||''; h+=`<td class="${v}" onclick="App.dia='${d}';App.irPara('dia')" style="cursor:pointer">${v}</td>`; }
+        const v=t.freq[d]?.[x.id]||''; h+=`<td class="${v}" onclick="App.dia='${d}';App.irPara('dia')" style="cursor:pointer">${v==='J'?'AJ':v}</td>`; }
       const c=linhas[ix], p=Regras.pct(c);
       h += `<td class="tot">${c.p}</td><td class="tot">${c.f}</td><td class="tot ${p!==null&&p<CONFIG.MIN_FREQ?'baixo':''}">${p===null?'':Math.round(p)}</td></tr>`;
     });
-    h += `</tbody></table></div><div class="legenda"><span><i style="background:var(--pres)"></i>P presente</span><span><i style="background:var(--aus)"></i>A ausente</span><span><i style="background:#eef0ec"></i>não letivo</span><span>Toque num dia para abrir a chamada</span></div></div>`;
+    h += `</tbody></table></div><div class="legenda"><span><i style="background:var(--pres)"></i>P presente</span><span><i style="background:var(--aus)"></i>A ausente</span><span><i style="background:#b7791f"></i>AJ ausência justificada (conta como presença)</span><span><i style="background:#eef0ec"></i>não letivo</span><span>Toque num dia para abrir a chamada</span></div></div>`;
     if(alertas.length) h += `<div class="card"><h2>Atenção à frequência (acumulado do ano)</h2><ul class="itens">${alertas.map(o=>`<li><span class="esp">${esc(o.x.nome)}</span><span class="tag red">${String(Regras.pct(o.c)).replace('.',',')}%</span></li>`).join('')}</ul>
       <p class="sub" style="font-size:12px;margin:8px 0 0">A frequência mínima na Educação Infantil é ${CONFIG.MIN_FREQ}% do total de horas.</p></div>`;
     h += `<div class="card"><h2>Observação do mês</h2><textarea rows="3" placeholder="Aparece no campo OBSERVAÇÃO da folha de frequência" oninput="App.salvarObsMes(this.value)">${esc(t.obsMes[this.mes]||'')}</textarea></div>`;
@@ -952,7 +956,7 @@ const Print = {
       for(let i=1;i<=31;i++){
         if(i>n){ tds+='<td class="nl"></td>'; continue; }
         const d=ds(a,m,i); if(!Regras.letivo(t,d)){ tds+='<td class="nl"></td>'; continue; }
-        const v = x ? (t.freq[d]?.[x.id]||'') : ''; tds+=`<td class="${v}">${v}</td>`;
+        const v = x ? (t.freq[d]?.[x.id]||'') : ''; tds+=`<td class="${v}">${v==='J'?'AJ':v}</td>`;
       }
       if(x){ const c=Regras.contMes(t,x,a,m); if(c.p||c.f){P=c.p;F=c.f;} }
       rows+=`<tr style="height:${alt}mm"><td class="o">${pad(r+1)}</td>${tds}<td>${P}</td><td>${F}</td></tr>`;
@@ -1029,7 +1033,7 @@ const Demo = {
     t.alunos[12].sit='T'; t.alunos[12].sitData='2026-08-10';
     t.cal.naoLetivos={'2026-07-13':'Recesso escolar','2026-07-14':'Recesso escolar','2026-07-15':'Recesso escolar','2026-07-16':'Recesso escolar','2026-07-17':'Recesso escolar','2026-07-20':'Recesso escolar','2026-07-21':'Recesso escolar','2026-07-22':'Recesso escolar','2026-07-23':'Recesso escolar','2026-07-24':'Recesso escolar'};
     const fim='2026-11-27'; let d=t.cal.inicio;
-    while(d<=fim){ if(Regras.letivo(t,d)){ t.freq[d]={}; t.alunos.forEach((a,i)=>{ if(!Regras.ativo(a,d)) return; const lim = i===6? .5 : i===15? .3 : .09; t.freq[d][a.id]= rnd()<lim?'A':'P'; }); } d=somaDias(d,1); }
+    while(d<=fim){ if(Regras.letivo(t,d)){ t.freq[d]={}; t.alunos.forEach((a,i)=>{ if(!Regras.ativo(a,d)) return; const lim = i===6? .5 : i===15? .3 : .09; const r=rnd(); t.freq[d][a.id]= r<lim?'A': r<lim+.02?'J':'P'; }); } d=somaDias(d,1); }
     const exp=['Roda de conversa sobre o fim de semana; as crianças contaram o que fizeram com a família e desenharam o momento preferido.','Contação da história "O sapo e a chuva" com fantoches. As crianças recontaram a história e criaram um final diferente em grupo.','Brincadeira de circuito no pátio (pular, rastejar, equilibrar). Observei avanço no equilíbrio de várias crianças.','Pintura com tinta guache e esponjas, explorando cores primárias e as misturas que surgiram.','Contagem dos colegas presentes na chamada, com registro do número no quadro e comparação entre meninos e meninas.','Exploração de elementos da natureza no quintal da escola: folhas, sementes e pedras, classificadas por tamanho e cor.','Cantigas de roda tradicionais; as crianças propuseram gestos novos para cada música.','Modelagem com massinha: construção de animais da região e conversa sobre onde vivem.'];
     Object.keys(t.freq).forEach((d,i)=>{ if(rnd()<.85) t.reg[d]=exp[i%exp.length]+(rnd()<.4?' As crianças demonstraram muito interesse e participação, inclusive as mais tímidas, que se expressaram com mais segurança durante a atividade.':''); });
     t.rel[1]='Neste bimestre a turma viveu o período de acolhimento e adaptação. As crianças construíram vínculos com os colegas e com a professora, conheceram a rotina e os espaços da escola.\n\nNas interações, observamos avanços na comunicação oral: muitas já relatam acontecimentos do cotidiano e expressam desejos e sentimentos. Nas brincadeiras de faz de conta, aparecem as primeiras combinações de regras feitas pelo próprio grupo.\n\nAlgumas crianças ainda precisam de apoio para lidar com conflitos e esperar a sua vez; seguiremos trabalhando com rodas de conversa e jogos cooperativos.';

@@ -1,0 +1,84 @@
+# Diário de Classe – Educação Infantil (SEMED Viseu/PA) · versão 1.4.0
+
+**Novidades da 1.4.0**
+* A impressão volta a ter as 9 páginas de textos do diário oficial (hino, apresentação, orientações, especificidades, campos de experiência, objetivos de aprendizagem e síntese), na mesma ordem: capa → textos → lista → frequência → registro → relatórios. Ficam na pasta `paginas/` (vetoriais, impressão nítida).
+* Registro das experiências em fluxo contínuo: os meses seguem um depois do outro, só com as linhas escritas.
+
+**Novidades da 1.3.0**
+* O aparelho envia todas as suas turmas numa chamada só, espera o professor parar de mexer (~1 min) antes de enviar e espalha os horários entre aparelhos (menos fila na central no pico da manhã).
+* A central guarda a posição das linhas de cada turma (não varre mais as 14 mil linhas de ALUNOS a cada envio).
+* "Criar turma manualmente" saiu da tela inicial (turma só no aparelho, sem monitoramento). Para usar: digite MANUAL no campo do código.
+
+**Novidades da 1.2.0**
+* **Vários aparelhos:** o professor pode usar a mesma turma no celular e no computador (mesmo código nos dois). Cada marcação vai com data e hora; a central junta tudo e, quando os dois mexem no mesmo dia/criança, vale a mais recente.
+* **Várias turmas:** toque no nome da turma no topo → "Minhas turmas" → adicionar o código da outra turma (contraturno). O app sincroniza todas as turmas do aparelho.
+* O diário completo de cada turma fica no Drive, pasta "DIÁRIO EI - CÓPIAS DAS TURMAS", arquivo `turma_<id>.json` (continua o mesmo se a turma ganhar código novo).
+
+App instalável (PWA) para o professor preencher o diário no celular ou no PC, com ou sem internet.
+Os dados ficam guardados no aparelho e, quando a central estiver ligada, são enviados ao Monitoramento 2027.
+
+## Arquivos
+
+| Arquivo | Para que serve |
+|---|---|
+| `index.html` | O app inteiro (telas, regras, impressão, brasão embutido) |
+| `sw.js` | Guarda o app no aparelho para funcionar offline |
+| `manifest.webmanifest` | Nome, ícone e cores para "instalar" o app |
+| `icons/` | Ícones do app |
+| `paginas/` | As 9 páginas de textos do diário oficial (impressão) |
+
+**Atenção:** os arquivos `.gs` da pasta "2 - APPS SCRIPT" **nunca** vão para o GitHub, porque têm a senha mestra e os IDs das planilhas. No GitHub vão só os arquivos da pasta "1 - SUBIR NO GITHUB".
+
+## Testar agora no PC (sem publicar)
+
+Abra `index.html` no Chrome ou Edge e toque em **Experimentar com uma turma de demonstração**.
+Tudo funciona, inclusive a impressão. Só a instalação como app e o modo offline exigem que ele esteja publicado (https).
+
+## Publicar no GitHub Pages (uma vez)
+
+1. Crie uma conta em github.com com o e-mail institucional da SEMED.
+2. Clique em **New repository** → nome `diario-ei` → **Public** → **Create repository**.
+3. Na página do repositório: **Add file → Upload files** → arraste `index.html`, `sw.js`, `manifest.webmanifest` e a pasta `icons` → **Commit changes**.
+4. **Settings → Pages** → em *Branch* escolha `main` e `/ (root)` → **Save**.
+5. Em 1 a 2 minutos o endereço aparece no topo dessa página, no formato `https://CONTA.github.io/diario-ei/`.
+
+No celular, o professor abre esse endereço no Chrome e toca em **Adicionar à tela inicial / Instalar app**.
+
+## Publicar uma versão nova
+
+1. Mude `VERSAO` em `CONFIG` (index.html) e em `sw.js` (ex.: `1.1.1` / `diario-ei-v1.1.1`).
+2. Envie os arquivos de novo pelo **Upload files**.
+3. Os aparelhos mostram a faixa "Nova versão do diário disponível – Atualizar".
+
+## Ligar à central do Monitoramento 2027 (já pronto na versão 1.1.0)
+
+A URL da central já está no `index.html` (`URL_CENTRAL`). Na central:
+
+1. Abra o Apps Script da planilha CENTRAL MONITORAMENTO 2027.
+2. Substitua o código principal pelo arquivo `Codigo_Central_v2.21.gs` (mudam só 4 trechos: versão 2.21, 3 ações novas no `rotear`, 2 itens no menu e a função `planos` no fim do `nucleo_`).
+3. Clique em **+** ao lado de *Arquivos* → **Script** → nome `DiarioEI` → cole o arquivo `DiarioEI.gs`. Salve.
+4. **Implantar → Gerenciar implantações → lápis → Versão: Nova versão → Implantar.** A URL /exec continua a mesma.
+5. Recarregue a planilha (F5). No menu **Monitoramento 2027**:
+   * **Diário EI: preparar o calendário letivo**: cria a aba DIARIO_CALENDARIO. Ajuste as datas do ano letivo, dos 4 bimestres e dos dias SEM AULA.
+   * **Diário EI: gerar códigos das turmas de Educação Infantil**: cria a aba DIARIO_EI com um código `EI-XXXXXX` por turma.
+6. Entregue a cada professor o código da turma dele.
+
+Na primeira execução, o Google vai pedir autorização nova, porque o diário guarda uma cópia de cada turma no Drive, na pasta "DIÁRIO EI - CÓPIAS DAS TURMAS".
+
+### Regra "prevalece o gestor"
+* O app envia **presenças, faltas e aulas dadas por bimestre**.
+* A central grava em ALUNOS/TURMAS só se o campo estiver vazio ou ainda tiver o valor que o próprio diário gravou antes.
+* Se o gestor lançou ou corrigiu o bimestre (pelo HTML da escola ou pela planilha de 2026), a central não mexe e o app mostra o aviso ao professor.
+* As colunas de leitura (situação, frequência %, alertas) são recalculadas com as mesmas regras do HTML. Por isso o Painel da Rede e o Looker já enxergam os dados.
+* Registros diários, relatórios e a frequência dia a dia ficam no diário mestre da turma no Drive (`turma_<id>.json`). O link fica na coluna `copia_drive` da aba DIARIO_EI.
+
+### Trocar o código de uma turma
+Na aba DIARIO_EI, mude `ativo` para **NÃO** e rode de novo o menu "gerar códigos". A turma ganha um código novo e o antigo para de funcionar.
+
+## Onde ficam os dados
+
+* No aparelho (armazenamento do navegador), por turma. O botão **Baixar backup** gera um arquivo `.json`.
+* Na central (Drive da SEMED), depois de sincronizar.
+* O GitHub guarda **apenas o programa**, nunca dados de crianças.
+
+- 1.5.0: chamada com P, A e AJ (ausência justificada, conta como presença).
