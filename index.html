@@ -264,7 +264,7 @@ details.reg .r{font-size:13px;padding:6px 0;border-bottom:1px dashed var(--linha
    do Monitoramento quando há internet.
    ===================================================================== */
 const CONFIG = {
-  VERSAO: '1.9.0',
+  VERSAO: '1.10.0',
   // URL /exec da central (Apps Script). Vazio = central ainda não ligada (modo teste).
   URL_CENTRAL: 'https://script.google.com/macros/s/AKfycbwWKGQA3d97Cjx8nGysDag8VgatVOI5wv9RW7K3mxKoeiEboEWoJEZEMzocmrs3el6V/exec',
   GRUPOS: ['Berçário','Creche I (CBP I)','Creche II (CBP II)','Creche III (CBP III)','Pré I (CP IV)','Pré II (CP V)'],
@@ -630,6 +630,8 @@ const App = {
       </div>
       ${outras.length? `<div class="card" style="text-align:left"><h2>Turmas neste aparelho</h2><ul class="itens">${outras.map(o=>`<li><div class="esp"><b>${esc(o.grupo)} ${esc(o.turma)}</b><br><small class="sub">${esc(o.escola)} · ${o.ano}</small></div><button class="btn peq" onclick="App.trocar('${esc(o.codigo)}')">Abrir</button></li>`).join('')}</ul></div>`:''}
       ${Etapa.qtd()? `<div class="card" style="text-align:left">${Etapa.lista()}</div>`:''}
+      ${Instalar.botao()}
+      <p class="sub" style="font-size:12px"><a href="../" style="color:var(--verde-med)">← Página inicial dos diários (todas as etapas)</a></p>
       <p class="sub" style="font-size:12px">Versão ${CONFIG.VERSAO} · funciona sem internet</p>
     </div>`;
   },
@@ -838,6 +840,7 @@ const App = {
     h += `<h3>Backup</h3><p class="sub" style="margin-top:-4px">Gera um arquivo com todo o diário desta turma, para guardar ou passar para outro aparelho.</p>
       <div class="linha"><button class="btn" onclick="App.exportar()">Baixar backup</button><button class="btn" onclick="App.importar()">Restaurar backup</button></div></div>`;
     h += `<div class="card"><h2>Aparelho</h2><div class="linha"><button class="btn" onclick="App.modalTurmas()">Trocar / adicionar turma</button><span class="esp"></span><button class="btn perigo" onclick="App.apagarTurma()">Remover turma deste aparelho</button></div>
+      ${Instalar.botao()}
       <p class="sub" style="font-size:12px;margin:10px 0 0">Diário de Classe EI · versão ${CONFIG.VERSAO}</p></div>`;
     return h;
   },
@@ -1084,6 +1087,23 @@ const Demo = {
 function modal(html){ fecharModal(); const f=document.createElement('div'); f.className='fundo-modal'; f.id='fundoModal'; f.innerHTML=`<div class="modal">${html}</div>`; f.onclick=e=>{ if(e.target===f) fecharModal(); }; document.body.appendChild(f); setTimeout(()=>f.querySelector('input')?.focus(),50); }
 function fecharModal(){ $('#fundoModal')?.remove(); }
 let toastT; function toast(m){ let el=$('#toast'); if(!el){ el=document.createElement('div'); el.id='toast'; el.className='toast'; document.body.appendChild(el); } el.textContent=m; el.style.display='block'; clearTimeout(toastT); toastT=setTimeout(()=>el.style.display='none', 3500); }
+
+/* ---------------- instalar como aplicativo (computador e celular) ---------------- */
+const Instalar = {
+  ev:null,
+  ios(){ return /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1); },
+  instalado(){ return (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone===true; },
+  pode(){ return (location.protocol==='https:'||location.hostname==='localhost') && !this.instalado() && (!!this.ev || this.ios()); },
+  html(){ return this.pode() ? `<button class="btn bloco" onclick="Instalar.abrir()">📲 Instalar o diário neste aparelho</button><p class="sub" style="font-size:12px;margin:4px 0 0">Fica um ícone no celular ou na Área de Trabalho, abre sem internet e se atualiza sozinho.</p>` : ''; },
+  botao(){ return `<div class="slotInst" style="margin:10px 0">${this.html()}</div>`; },
+  mostrar(){ document.querySelectorAll('.slotInst').forEach(el=>el.innerHTML=this.html()); },
+  async abrir(){
+    if(this.ev){ this.ev.prompt(); try{ await this.ev.userChoice; }catch(e){} this.ev=null; this.mostrar(); return; }
+    if(this.ios()) alert('Para instalar no iPhone/iPad:\n\n1. Abra este endereço no Safari.\n2. Toque em Compartilhar (quadrado com seta para cima).\n3. Toque em "Adicionar à Tela de Início".');
+  }
+};
+window.addEventListener('beforeinstallprompt', e=>{ e.preventDefault(); Instalar.ev=e; Instalar.mostrar(); });
+window.addEventListener('appinstalled', ()=>{ Instalar.ev=null; Instalar.mostrar(); });
 
 /* ---------------- service worker (offline + atualização) ---------------- */
 if('serviceWorker' in navigator && location.protocol==='https:'){
