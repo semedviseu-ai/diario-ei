@@ -1,6 +1,6 @@
 /* Service worker do Diário EI: guarda o app no aparelho para funcionar sem internet.
    Ao publicar uma versão nova, mude o número abaixo. */
-const VERSAO = 'diario-ei-v1.10.0';
+const VERSAO = 'diario-ei-v1.11.0';
 const ARQUIVOS = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png',
   // páginas fixas do diário impresso (hino, apresentação, orientações, objetivos)
   ...['p02','p03','p04','p05','p06','p07','p08','p09','p10'].map(p => './paginas/' + p + '.svg')];
