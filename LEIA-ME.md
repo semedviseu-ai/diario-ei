@@ -88,3 +88,4 @@ Na aba DIARIO_EI, mude `ativo` para **NÃO** e rode de novo o menu "gerar códig
 - 1.7.1: o professor informa a situação da criança (T, D ou F; R = regular) com a data; vai para o monitoramento (vale a do gestor).
 - 1.6.0: brasão em vetor sem fundo branco (ícones, topo e capa impressa); acesso às turmas do Ciclo no mesmo aparelho.
 - 1.5.0: chamada com P, A e AJ (ausência justificada, conta como presença).
+- 1.12.0: vale sempre o último lançamento (do diário ou do gestor no monitoramento). Os avisos do app explicam isso.
