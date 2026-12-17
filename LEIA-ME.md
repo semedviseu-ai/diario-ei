@@ -89,3 +89,4 @@ Na aba DIARIO_EI, mude `ativo` para **NÃO** e rode de novo o menu "gerar códig
 - 1.6.0: brasão em vetor sem fundo branco (ícones, topo e capa impressa); acesso às turmas do Ciclo no mesmo aparelho.
 - 1.5.0: chamada com P, A e AJ (ausência justificada, conta como presença).
 - 1.12.0: vale sempre o último lançamento (do diário ou do gestor no monitoramento). Os avisos do app explicam isso.
+- 1.12.1: o link do WhatsApp entra direto na turma também no 1º acesso (antes a página recarregava e pedia o código).
