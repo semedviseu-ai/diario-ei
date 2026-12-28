@@ -92,3 +92,4 @@ Na aba DIARIO_EI, mude `ativo` para **NÃO** e rode de novo o menu "gerar códig
 - 1.12.1: o link do WhatsApp entra direto na turma também no 1º acesso (antes a página recarregava e pedia o código).
 - 1.12.2: reconhece também os códigos do diário da EJA (EJ-…).
 - 1.12.3: reconhece também os códigos do diário da EJA 3ª e 4ª etapa (E3-…).
+- 1.12.4: proteção contra clique repetido (o botão fica travado até a central responder; pedido igual não vai duas vezes; prazo máximo de 3 minutos). Não desfazer.
